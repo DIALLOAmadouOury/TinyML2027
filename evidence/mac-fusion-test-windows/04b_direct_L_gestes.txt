@@ -1,0 +1,107 @@
+  0.0s LIVE debut (premiere classification apres 256 mesures, ~2,2 s)
+  2.2s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.62 dom=3.52Hz fs=112.5 feat_us=642 invoke_us=108
+  3.4s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.56 dom=0.88Hz fs=112.3 feat_us=662 invoke_us=91
+  4.5s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.97 dom=6.58Hz fs=112.3 feat_us=641 invoke_us=91
+  5.6s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.21 dom=5.26Hz fs=112.3 feat_us=632 invoke_us=91
+  6.7s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.99 dom=9.21Hz fs=112.3 feat_us=660 invoke_us=92
+  7.8s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.67 dom=0.88Hz fs=112.3 feat_us=642 invoke_us=91
+  9.0s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.60 dom=1.75Hz fs=112.3 feat_us=631 invoke_us=91
+ 10.1s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.48 dom=5.70Hz fs=112.3 feat_us=657 invoke_us=92
+ 11.2s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.66 dom=8.78Hz fs=112.3 feat_us=634 invoke_us=92
+ 12.3s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.84 dom=6.14Hz fs=112.3 feat_us=657 invoke_us=92
+ 13.4s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.90 dom=6.58Hz fs=112.3 feat_us=642 invoke_us=109
+ 14.6s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.44 dom=3.51Hz fs=112.3 feat_us=632 invoke_us=92
+ 15.7s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.15 dom=3.51Hz fs=112.3 feat_us=659 invoke_us=91
+ 16.8s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.02 dom=3.95Hz fs=112.3 feat_us=642 invoke_us=92
+ 17.9s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.89 dom=8.34Hz fs=112.4 feat_us=659 invoke_us=91
+ 19.0s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.15 dom=7.02Hz fs=112.4 feat_us=644 invoke_us=91
+ 20.2s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.04 dom=6.58Hz fs=112.4 feat_us=633 invoke_us=91
+ 21.3s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.39 dom=3.07Hz fs=112.3 feat_us=644 invoke_us=91
+ 22.4s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.44 dom=5.26Hz fs=112.3 feat_us=661 invoke_us=91
+ 23.5s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.67 dom=4.39Hz fs=112.3 feat_us=632 invoke_us=119
+ 24.6s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.72 dom=8.77Hz fs=112.3 feat_us=642 invoke_us=109
+ 25.8s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.49 dom=5.70Hz fs=112.3 feat_us=660 invoke_us=91
+ 26.9s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.14 dom=9.65Hz fs=112.3 feat_us=662 invoke_us=92
+ 28.0s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.32 dom=8.77Hz fs=112.3 feat_us=616 invoke_us=92
+ 29.1s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.86 dom=1.32Hz fs=112.3 feat_us=631 invoke_us=91
+ 30.3s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.16 dom=4.39Hz fs=112.3 feat_us=634 invoke_us=118
+ 31.4s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.21 dom=9.21Hz fs=112.3 feat_us=643 invoke_us=91
+ 32.5s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.75 dom=5.70Hz fs=112.3 feat_us=660 invoke_us=92
+ 33.6s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.52 dom=1.32Hz fs=112.3 feat_us=616 invoke_us=91
+ 34.7s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.73 dom=4.39Hz fs=112.3 feat_us=662 invoke_us=92
+ 35.9s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=4.13 dom=5.70Hz fs=112.3 feat_us=613 invoke_us=109
+ 37.0s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=4.43 dom=5.70Hz fs=112.3 feat_us=615 invoke_us=92
+ 38.1s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.61 dom=7.89Hz fs=112.3 feat_us=655 invoke_us=92
+ 39.2s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.68 dom=0.88Hz fs=112.3 feat_us=631 invoke_us=118
+ 40.3s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.85 dom=0.88Hz fs=112.3 feat_us=658 invoke_us=91
+ 41.5s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.78 dom=3.95Hz fs=112.3 feat_us=660 invoke_us=91
+ 42.6s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.79 dom=0.88Hz fs=112.3 feat_us=662 invoke_us=91
+ 43.7s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.28 dom=4.39Hz fs=112.3 feat_us=660 invoke_us=91
+ 44.8s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.67 dom=7.46Hz fs=112.3 feat_us=613 invoke_us=135
+ 45.9s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.45 dom=7.46Hz fs=112.3 feat_us=661 invoke_us=92
+ 47.1s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.99 dom=6.14Hz fs=112.3 feat_us=661 invoke_us=91
+ 48.2s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.09 dom=8.77Hz fs=112.3 feat_us=642 invoke_us=109
+ 49.3s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.03 dom=8.33Hz fs=112.3 feat_us=660 invoke_us=92
+ 50.4s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.28 dom=4.39Hz fs=112.3 feat_us=638 invoke_us=108
+ 51.5s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.89 dom=8.33Hz fs=112.3 feat_us=612 invoke_us=119
+ 52.7s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.86 dom=1.75Hz fs=112.3 feat_us=654 invoke_us=91
+ 53.8s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.06 dom=9.65Hz fs=112.2 feat_us=660 invoke_us=92
+ 54.9s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.42 dom=6.58Hz fs=112.3 feat_us=660 invoke_us=91
+ 56.0s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.41 dom=6.58Hz fs=112.3 feat_us=660 invoke_us=91
+ 57.1s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.99 dom=6.14Hz fs=112.3 feat_us=633 invoke_us=92
+ 58.3s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.87 dom=8.78Hz fs=112.3 feat_us=660 invoke_us=92
+ 59.4s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0006 crest=2.85 dom=8.34Hz fs=112.3 feat_us=643 invoke_us=91
+ 60.5s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.89 dom=7.46Hz fs=112.3 feat_us=633 invoke_us=92
+ 61.6s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=2.97 dom=8.34Hz fs=112.3 feat_us=661 invoke_us=91
+ 62.7s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0006 crest=2.79 dom=8.77Hz fs=112.3 feat_us=645 invoke_us=91
+ 63.9s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0189 crest=9.43 dom=8.78Hz fs=112.3 feat_us=634 invoke_us=92
+ 65.0s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0211 crest=8.36 dom=7.90Hz fs=112.3 feat_us=632 invoke_us=100
+ 66.1s LIVE impact stationary=0.00 periodic=0.09 impact=0.91 | rms=0.0113 crest=5.62 dom=1.32Hz fs=112.3 feat_us=660 invoke_us=108
+ 67.2s LIVE periodic stationary=0.00 periodic=1.00 impact=0.00 | rms=0.0631 crest=2.82 dom=0.88Hz fs=112.3 feat_us=659 invoke_us=108
+ 68.4s LIVE periodic stationary=0.00 periodic=1.00 impact=0.00 | rms=0.1269 crest=2.62 dom=1.32Hz fs=112.3 feat_us=643 invoke_us=108
+ 69.5s LIVE periodic stationary=0.00 periodic=0.97 impact=0.03 | rms=0.2243 crest=4.53 dom=2.19Hz fs=112.3 feat_us=642 invoke_us=100
+ 70.6s LIVE periodic stationary=0.00 periodic=1.00 impact=0.00 | rms=0.3404 crest=2.42 dom=0.88Hz fs=112.3 feat_us=661 invoke_us=100
+ 71.7s LIVE periodic stationary=0.00 periodic=1.00 impact=0.00 | rms=0.2548 crest=4.24 dom=0.88Hz fs=112.4 feat_us=641 invoke_us=117
+ 72.8s LIVE periodic stationary=0.00 periodic=1.00 impact=0.00 | rms=0.3610 crest=5.08 dom=1.76Hz fs=112.4 feat_us=659 invoke_us=100
+ 74.0s LIVE periodic stationary=0.00 periodic=1.00 impact=0.00 | rms=0.4421 crest=4.31 dom=1.76Hz fs=112.4 feat_us=641 invoke_us=100
+ 75.1s LIVE periodic stationary=0.00 periodic=1.00 impact=0.00 | rms=0.3924 crest=2.25 dom=2.63Hz fs=112.4 feat_us=640 invoke_us=100
+ 76.2s LIVE periodic stationary=0.00 periodic=0.98 impact=0.02 | rms=0.2054 crest=3.97 dom=0.88Hz fs=112.4 feat_us=661 invoke_us=100
+ 77.3s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0482 crest=5.79 dom=8.78Hz fs=112.3 feat_us=642 invoke_us=108
+ 78.4s LIVE periodic stationary=0.00 periodic=1.00 impact=0.00 | rms=0.5390 crest=4.73 dom=3.07Hz fs=112.3 feat_us=661 invoke_us=100
+ 79.6s LIVE periodic stationary=0.00 periodic=1.00 impact=0.00 | rms=0.7173 crest=3.68 dom=3.07Hz fs=112.3 feat_us=615 invoke_us=100
+ 80.7s LIVE periodic stationary=0.00 periodic=1.00 impact=0.00 | rms=0.5047 crest=5.12 dom=2.63Hz fs=112.4 feat_us=659 invoke_us=100
+ 81.8s LIVE impact stationary=0.00 periodic=0.04 impact=0.96 | rms=0.1330 crest=5.07 dom=3.95Hz fs=112.3 feat_us=662 invoke_us=108
+ 82.9s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0074 crest=8.84 dom=6.58Hz fs=112.3 feat_us=654 invoke_us=100
+ 84.0s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0066 crest=10.15 dom=7.90Hz fs=112.3 feat_us=657 invoke_us=92
+ 85.2s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0062 crest=7.78 dom=9.65Hz fs=112.3 feat_us=659 invoke_us=100
+ 86.3s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0052 crest=9.01 dom=7.02Hz fs=112.3 feat_us=658 invoke_us=100
+ 87.4s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0050 crest=8.73 dom=6.58Hz fs=112.3 feat_us=662 invoke_us=99
+ 88.5s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0050 crest=8.61 dom=6.58Hz fs=112.3 feat_us=661 invoke_us=100
+ 89.6s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0066 crest=10.81 dom=1.32Hz fs=112.3 feat_us=658 invoke_us=99
+ 90.8s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0062 crest=11.46 dom=9.65Hz fs=112.3 feat_us=659 invoke_us=92
+ 91.9s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0014 crest=3.85 dom=8.34Hz fs=112.3 feat_us=631 invoke_us=109
+ 93.0s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0008 crest=4.01 dom=9.65Hz fs=112.3 feat_us=659 invoke_us=100
+ 94.1s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0008 crest=3.81 dom=6.14Hz fs=112.3 feat_us=659 invoke_us=92
+ 95.2s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0011 crest=6.31 dom=9.65Hz fs=112.3 feat_us=635 invoke_us=108
+ 96.4s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0010 crest=6.67 dom=6.14Hz fs=112.3 feat_us=661 invoke_us=100
+ 97.5s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0006 crest=3.85 dom=1.32Hz fs=112.3 feat_us=642 invoke_us=92
+ 98.6s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0006 crest=2.74 dom=6.58Hz fs=112.3 feat_us=662 invoke_us=92
+ 99.7s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0006 crest=3.07 dom=8.34Hz fs=112.3 feat_us=661 invoke_us=92
+100.8s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0006 crest=3.57 dom=6.14Hz fs=112.3 feat_us=633 invoke_us=91
+102.0s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0006 crest=3.71 dom=6.58Hz fs=112.3 feat_us=660 invoke_us=91
+103.1s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0005 crest=3.25 dom=9.21Hz fs=112.3 feat_us=644 invoke_us=91
+104.2s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0006 crest=2.93 dom=6.14Hz fs=112.3 feat_us=632 invoke_us=92
+105.3s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0007 crest=3.46 dom=9.65Hz fs=112.3 feat_us=632 invoke_us=91
+106.5s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0008 crest=3.25 dom=6.58Hz fs=112.3 feat_us=644 invoke_us=92
+107.6s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0007 crest=2.77 dom=7.90Hz fs=112.3 feat_us=631 invoke_us=119
+108.7s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0007 crest=3.67 dom=7.90Hz fs=112.3 feat_us=632 invoke_us=92
+109.8s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0031 crest=4.55 dom=5.70Hz fs=112.3 feat_us=641 invoke_us=109
+110.9s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0066 crest=10.57 dom=6.14Hz fs=112.3 feat_us=633 invoke_us=99
+112.1s LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0060 crest=11.61 dom=6.58Hz fs=112.3 feat_us=641 invoke_us=100
+113.2s LIVE stationary stationary=0.98 periodic=0.00 impact=0.02 | rms=0.0016 crest=4.13 dom=6.14Hz fs=112.3 feat_us=632 invoke_us=108
+114.3s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0014 crest=3.63 dom=7.90Hz fs=112.3 feat_us=634 invoke_us=108
+115.4s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0013 crest=4.04 dom=8.34Hz fs=112.3 feat_us=662 invoke_us=109
+116.5s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0006 crest=2.58 dom=9.65Hz fs=112.3 feat_us=633 invoke_us=118
+117.7s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0006 crest=2.93 dom=9.65Hz fs=112.3 feat_us=616 invoke_us=109
+118.8s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0007 crest=3.70 dom=9.65Hz fs=112.3 feat_us=661 invoke_us=91
+119.9s LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0007 crest=3.53 dom=7.02Hz fs=112.3 feat_us=633 invoke_us=92
