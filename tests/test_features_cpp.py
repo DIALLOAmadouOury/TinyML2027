@@ -1,6 +1,7 @@
 """Rejeu numérique C++ AVANT la carte : features.h compilé sur le poste, comparé à Python.
 
-Nécessite un compilateur C++ (clang++ ou g++) et les en-têtes générés par
+Nécessite un compilateur C++ (clang++ ou g++ ; sous Windows, le g++ de w64devkit
+installé dans .tools/ par scripts/setup.sh) et les en-têtes générés par
 `python -m tinyml2027.quantize_motion` ; sinon le test est ignoré.
 """
 
@@ -18,9 +19,11 @@ GOLD = ROOT / "artifacts/motion/golden_vectors.npz"
 
 @pytest.mark.skipif(not (FW / "golden.h").exists() or not GOLD.exists(), reason="golden vectors non générés")
 def test_cpp_features_match_python(tmp_path):
-    cxx = shutil.which("clang++") or shutil.which("g++")
+    w64 = ROOT / ".tools/w64devkit/bin/g++.exe"          # Windows : installé par ./scripts/setup.sh
+    cxx = (str(w64) if w64.exists() else None) or shutil.which("clang++") or shutil.which("g++")
     if not cxx:
-        pytest.skip("pas de compilateur C++")
+        pytest.skip("pas de compilateur C++ : relancez ./scripts/setup.sh (Windows), "
+                    "xcode-select --install (macOS) ou sudo apt install g++ (Linux)")
     exe = tmp_path / "features_host"
     tflm = ROOT / ".arduino/user/libraries/Arduino_TensorFlowLite/src"   # kissfft officielle
     if not tflm.exists():

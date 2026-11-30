@@ -72,7 +72,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--artifacts", default=ROOT / "artifacts/motion", type=Path)
     ap.add_argument("--data", default=ROOT / "data", type=Path)
-    ap.add_argument("--model-version", default="motion-v1", help="nom de version annoncé par la carte")
+    ap.add_argument("--model-version", default="motion-local",
+                    help="nom de version annoncé par la carte (défaut motion-local ; "
+                         "motion-v1 est réservé au modèle de référence du dépôt)")
     args = ap.parse_args(argv)
     A = args.artifacts
 
@@ -193,7 +195,7 @@ def main(argv=None) -> int:
         "tolerances": TOL, "int8_input": asdict(qi), "int8_output": asdict(qo),
         "acceptance_status": "non testé sur carte",
     }, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"{len(gold)} golden vectors ; en-têtes écrits dans {FIRMWARE.relative_to(ROOT)}")
+    print(f"{len(gold)} golden vectors ; version {args.model_version} ; en-têtes écrits dans {FIRMWARE.relative_to(ROOT).as_posix()}")
     return 0
 
 

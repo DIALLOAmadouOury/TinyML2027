@@ -126,7 +126,7 @@ Il existe deux Nano 33 BLE **Sense**, qui n'ont pas le même capteur de mouvemen
 |---|---|---|
 | IMU | LSM9DS1 | BMI270 + BMM150 |
 | Bibliothèque Arduino officielle | `Arduino_LSM9DS1` | `Arduino_BMI270_BMM150` |
-| Cadence de l'accéléromètre | 119 Hz annoncés, **116 Hz mesurés** | 100 Hz annoncés, non mesuré ici |
+| Cadence de l'accéléromètre | 119 Hz annoncés, **112 à 116 Hz mesurés** selon la carte | 100 Hz annoncés, non mesuré ici |
 
 Elles portent le **même nom sur l'USB** (« Nano 33 BLE »). Le nom du port ne suffit donc pas : on interroge les capteurs.
 
@@ -146,6 +146,8 @@ verdict=nano33ble_sense_original
 ```
 
 ![Identification de la révision](../../docs/screenshots/tuto02-etape03-identification-macos-original.png)
+
+**Seule la ligne `verdict=` compte.** La liste `i2c_devices` peut changer d'une carte à l'autre, selon le lot de fabrication et les capteurs qui répondent au démarrage. Sur deux autres cartes originales, on a lu `i2c_devices=0x1E,0x39,0x5C,0x6B`, sans `0x5F` (capteur d'humidité), avec le même verdict `nano33ble_sense_original` ([mesures du 30/11/2026](../../evidence/windows-2cartes/RAPPORT.md)).
 
 Une Rev2 affiche `verdict=nano33ble_sense_rev2`. **Pour une Rev2, tous les sketches suivants se compilent avec `REV=rev2` devant la commande**, par exemple `REV=rev2 ./scripts/compile.sh examples/04_imu`. Dans Arduino IDE, décommentez la ligne `#define NANO_REV2` en tête du sketch.
 
@@ -181,7 +183,7 @@ t_ms,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,fs_acc_hz,fs_gyr_hz,gravite
 | `gravite` | l'axe qui porte la gravité | — |
 
 **À observer :**
-- **116 Hz mesurés, et non les 119 Hz annoncés.** On se fie toujours à la cadence mesurée.
+- **116 Hz mesurés, et non les 119 Hz annoncés.** C'est la mesure de la carte de référence ; sur deux autres cartes originales, on a lu 115,4 et 112,5 Hz ([mesures du 30/11/2026](../../evidence/windows-2cartes/RAPPORT.md)). Chaque carte a sa propre cadence : on se fie toujours à **sa** cadence mesurée, jamais à la valeur annoncée.
 - **az ≈ 0,95 g alors que la carte ne bouge pas.** L'accéléromètre mesure aussi la **gravité**. La valeur n'est pas exactement 1 g, car le capteur présente un petit décalage (environ 0,04 g sur Z, voir l'étape 5).
 - **Le gyroscope affiche environ 3,5 °/s au repos** sur X : c'est son **biais**. Une carte immobile ne tourne pas, mais le capteur n'est pas parfait.
 

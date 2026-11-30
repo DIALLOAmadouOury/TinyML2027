@@ -1,0 +1,42 @@
+$ uv run python -m tinyml2027.build_features --data datasets/motion-nano-v1
+255 fenêtres, 255 valides -> results\tp01\features.csv
+condition   impact  periodic  stationary
+session_id                              
+s01             17        17          17
+s02             17        17          17
+s03             17        17          17
+s04             17        17          17
+s05             17        17          17
+EXIT=0 (2 s)
+
+$ uv run python -m tinyml2027.train_motion --test-session s05
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796036281.186834   15768 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796036285.328737   15768 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+train : sessions ['s01', 's02', 's03', 's04'], 204 fenêtres ; test : s05, 51 fenêtres
+  CV dummy    : macro-F1 par pli [0.167, 0.167, 0.167, 0.167], moyenne 0.167
+  CV logistic : macro-F1 par pli [0.941, 1.0, 0.669, 0.98], moyenne 0.898
+  CV dense    : macro-F1 par pli [0.941, 1.0, 0.556, 0.961], moyenne 0.864
+  TEST dummy    : accuracy 0.333, macro-F1 0.167
+  TEST logistic : accuracy 0.980, macro-F1 0.980
+  TEST dense    : accuracy 0.961, macro-F1 0.961
+matrice de confusion du réseau sur le test (lignes = vrai, colonnes = prédit, ordre ['stationary', 'periodic', 'impact']) :
+  stationary [15, 0, 2]
+  periodic   [0, 17, 0]
+  impact     [0, 0, 17]
+artefacts : artifacts\motion
+EXIT=0 (111 s)
+
+$ uv run python -m tinyml2027.quantize_motion
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796036389.449313   17880 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796036393.858818   17880 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING:tensorflow:TensorFlow GPU support is not available on native Windows for TensorFlow >= 2.11. Even if CUDA/cuDNN are installed, GPU will not be used. Please use WSL2 or the TensorFlow-DirectML plugin.
+aucun enregistrement valide de la session s05 pour impact, periodic, stationary dans C:\Users\Administrateur\Documents\TinyML2027\data : indiquez le dataset utilisé au TP01/TP02, par exemple --data datasets/motion-nano-v1
+FP32 2040 octets, INT8 2176 octets ; opérateurs ['FULLY_CONNECTED', 'FULLY_CONNECTED', 'SOFTMAX']
+entrée int8 scale=0.0187017 zp=-57 ; sortie int8 scale=0.00390625 zp=-128
+test s05 : accuracy FP32 0.961, INT8 0.961, accord 1.000, écart max de score 0.0270, entrées saturées 2
+EXIT=1 (12 s)
+

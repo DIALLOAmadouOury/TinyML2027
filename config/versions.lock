@@ -22,6 +22,12 @@ LIB_ARDUINO_BMI270_BMM150=Arduino_BMI270_BMM150@1.2.4
 TFLM_ARDUINO_REPO=https://github.com/tensorflow/tflite-micro-arduino-examples.git
 TFLM_ARDUINO_COMMIT=7948b85e020470a30a83bf00e10fc43b486bfcba
 
+# Compilateur C++ hôte pour Windows (TP03 étape 2, tests/test_features_cpp.py), installé dans .tools/.
+# macOS : clang++ des Command Line Tools ; Linux : g++ du système. Unlicense (kit), GCC 16.2.0 (GPL + exception runtime).
+# SHA-256 : champ « digest » de l'asset dans l'API GitHub de la release skeeto/w64devkit v2.11.0
+W64DEVKIT_VERSION=2.11.0
+W64DEVKIT_X64_SHA256=54c2bb9962e8a30c8270e34c5efc3d5fee579f53087fa7d435b95fbba2af7b2b
+
 # Python : voir .python-version, pyproject.toml, uv.lock et requirements.lock (avec hashes)
 PYTHON_VERSION=3.12.7
 

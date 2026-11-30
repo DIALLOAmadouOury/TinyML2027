@@ -6,8 +6,9 @@ Tout s'installe **dans le dossier du projet**. Votre Python système et votre in
 |---|---|---|
 | `.venv/` | Python 3.12 et les bibliothèques verrouillées (TensorFlow, NumPy, Jupyter…) | 1,8 Go |
 | `.arduino/` | Arduino CLI 1.5.1, core Mbed OS Nano 4.6.0, compilateur ARM, bibliothèques | 0,9 Go |
+| `.tools/` | **Windows seulement** : compilateur C++ w64devkit 2.11.0 (GCC 16.2.0), pour le test C++ du TP03 | 0,75 Go |
 
-Prévoyez **3 Go libres** et une connexion Internet. Ensuite, tout fonctionne hors ligne. Pour repartir de zéro : supprimez ces deux dossiers et relancez `./scripts/setup.sh`.
+Prévoyez **3 Go libres** (**4 Go sous Windows**) et une connexion Internet. Ensuite, tout fonctionne hors ligne. Pour repartir de zéro : supprimez ces dossiers et relancez `./scripts/setup.sh`.
 
 ## 1. Outils de base
 
@@ -54,7 +55,8 @@ Le script :
 1. télécharge Arduino CLI 1.5.1 et **s'arrête si son empreinte SHA-256 n'est pas la bonne** ;
 2. installe le core `arduino:mbed_nano@4.6.0` et les bibliothèques des deux IMU ;
 3. récupère `Arduino_TensorFlowLite` au commit figé ;
-4. crée `.venv/` avec `uv sync --frozen`, qui refuse toute version différente de `uv.lock`.
+4. sous Windows seulement, télécharge le compilateur C++ [w64devkit](https://github.com/skeeto/w64devkit) 2.11.0 dans `.tools/` et **s'arrête si son SHA-256 n'est pas le bon** (macOS et Linux utilisent `clang++` ou `g++` du système) ;
+5. crée `.venv/` avec `uv sync --frozen`, qui refuse toute version différente de `uv.lock`.
 
 **Résultat attendu (fin de la sortie) :**
 ```text
@@ -87,7 +89,8 @@ Le cours utilise les scripts du dépôt, dont les versions sont figées. Vous po
 | `uv: command not found` | rouvrez le terminal après l'installation de uv |
 | Windows : `printf: '': not a valid identifier` | clone fait avant la correction des fins de ligne : refaites un `git clone` |
 | Windows : `DLL load failed while importing _pywrap_tensorflow_internal` | installez le Visual C++ Redistributable x64 récent |
-| `Espace insuffisant sur le disque` / `No space left on device` | libérez 3 Go |
+| `Espace insuffisant sur le disque` / `No space left on device` | libérez 3 Go (4 Go sous Windows) |
+| TP03 : `tests/test_features_cpp.py` donne `1 skipped` | pas de compilateur C++ : relancez `./scripts/setup.sh` (Windows), `xcode-select --install` (macOS) ou `sudo apt install g++` (Linux) |
 | Linux : port série `permission denied` | ajoutez-vous au groupe `dialout` (`sudo usermod -aG dialout $USER`), puis rouvrez la session ; jamais `chmod 777` |
 | Clone HTTPS refusé (`could not read Username`) | le dépôt est privé : connectez-vous à GitHub ou utilisez l'adresse SSH `git@github.com:wld-code/TinyML2027.git` |
 
@@ -99,6 +102,7 @@ Le cours utilise les scripts du dépôt, dont les versions sont figées. Vous po
 | Core | `arduino:mbed_nano@4.6.0` | `config/versions.lock` |
 | Arduino_LSM9DS1 / Arduino_BMI270_BMM150 | 1.1.1 / 1.2.4 | `config/versions.lock` |
 | Arduino_TensorFlowLite | commit `7948b85e` (dépôt officiel) | `config/versions.lock` |
+| w64devkit (Windows) | 2.11.0, GCC 16.2.0 (SHA-256 vérifié) | `config/versions.lock` |
 | Python | 3.12 | `.python-version` |
 | TensorFlow / NumPy | 2.21.0 / 2.5.5 | `uv.lock` |
 

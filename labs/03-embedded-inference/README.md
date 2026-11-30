@@ -22,19 +22,32 @@ Bibliothèques utilisées, toutes officielles :
 
 ## Étape 1 — Quantifier en INT8
 
-```sh
-uv run python -m tinyml2027.quantize_motion
-```
+Indiquez le **même dataset qu'au TP01/TP02**. Le script y relit les fenêtres brutes de la session de test pour fabriquer les golden vectors de l'étape 4.
 
-**Résultat réel :**
+- Vous avez enregistré vos sessions au TP01 (dossier `data/`) :
+  ```sh
+  uv run python -m tinyml2027.quantize_motion
+  ```
+- Vous avez utilisé le dataset fourni (`build_features --data datasets/motion-nano-v1` au TP02) :
+  ```sh
+  uv run python -m tinyml2027.quantize_motion --data datasets/motion-nano-v1
+  ```
+
+Si le dataset ne contient pas la session de test, le script s'arrête avec `aucun enregistrement valide de la session s05 … indiquez le dataset utilisé au TP01/TP02` : ajoutez l'option `--data`.
+
+**Résultat réel (dataset fourni, Windows 10, 30/11/2026) :**
 ```text
 FP32 2040 octets, INT8 2176 octets ; opérateurs ['FULLY_CONNECTED', 'FULLY_CONNECTED', 'SOFTMAX']
 entrée int8 scale=0.0187017 zp=-57 ; sortie int8 scale=0.00390625 zp=-128
 test s05 : accuracy FP32 0.961, INT8 0.961, accord 1.000, écart max de score 0.0270, entrées saturées 2
-8 golden vectors ; en-têtes écrits dans labs/03-embedded-inference/firmware/infer_nano
+8 golden vectors ; version motion-local ; en-têtes écrits dans labs/03-embedded-inference/firmware/infer_nano
 ```
 
 ![Quantification INT8](../../docs/screenshots/tp03-etape01-quantification-macos.png)
+
+*Capture faite sur macOS avant l'ajout de la version dans la dernière ligne.*
+
+**Le nom de version.** Votre modèle s'annonce `motion-local` sur la carte. Le modèle de référence livré dans le dépôt s'appelle `motion-v1`. Deux entraînements sur deux ordinateurs ne donnent pas exactement les mêmes poids (arrondis différents dans TensorFlow), donc pas le même SHA-256, même avec des scores identiques. Pour choisir un autre nom : `--model-version mon-nom`.
 
 ### Ce que veut dire « quantifier »
 
@@ -78,6 +91,10 @@ uv run pytest tests/test_features_cpp.py -v
 Résultat attendu : `1 passed`.
 
 ![Test des features C++ sur l'ordinateur](../../docs/screenshots/tp03-etape02-test-cpp-hote-macos.png)
+
+**Le compilateur C++ de l'ordinateur.** macOS utilise le `clang++` des Command Line Tools (`xcode-select --install`), Linux le `g++` du système (`sudo apt install g++`). Sous Windows, `./scripts/setup.sh` installe [w64devkit](https://github.com/skeeto/w64devkit) 2.11.0 (GCC 16.2.0) dans `.tools/`, après avoir vérifié son empreinte SHA-256, et le test le trouve tout seul. Testé sous Windows 10 le 30/11/2026 : `1 passed`.
+
+Si vous lisez `1 skipped` (`pas de compilateur C++`), le test n'a **rien vérifié**. Relancez `./scripts/setup.sh` (Windows) ou installez le compilateur, puis recommencez. Ne passez pas à la carte sur la foi d'un test sauté.
 
 Ce test a déjà trouvé un vrai défaut. Sur une fenêtre parfaitement constante, le calcul en float32 laisse un résidu de 7·10⁻⁹ g, alors que Python (float64) obtient 0. Le seuil « fenêtre immobile » du contrat, qui était de 10⁻⁹ g, a donc été porté à 10⁻⁶ g, sur le Mac comme sur la carte. Sans ce test, la carte et Python auraient donné un facteur de crête différent (1 contre 0).
 
@@ -204,7 +221,7 @@ Si un téléversement échoue ou si la carte ne répond plus :
 
 1. **Double-cliquez sur le bouton RESET** : la LED orange pulse, la carte est en mode bootloader et attend un programme.
 2. Relancez `./scripts/upload.sh labs/03-embedded-inference/firmware/infer_nano` : il retéléverse la dernière version compilée.
-3. Vérifiez le modèle qui tourne vraiment avec `R` : la ligne `# model_sha256=…` doit correspondre à `model_int8_sha256` dans `artifacts/motion/release_manifest.json`.
+3. Vérifiez le modèle qui tourne vraiment avec `R` : la ligne `# model_sha256=…` doit correspondre à `model_int8_sha256` dans `artifacts/motion/release_manifest.json`. Le nom `# model_version=` ne suffit pas : deux modèles différents peuvent porter le même nom.
 
 Avec l'outil de l'[extension MLOps](../../advanced/edge-mlops/README.md), le retour à la version validée et sa vérification tiennent en deux commandes :
 

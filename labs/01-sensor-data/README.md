@@ -108,7 +108,7 @@ VERDICT           : VALIDE
 ![Enregistrement et contrôle qualité](../../docs/screenshots/tp01-etape02-enregistrement-qc-macos-original.png)
 
 **Lire le contrôle qualité :**
-- **cadence mesurée** : la carte annonce 119 Hz, mais on en mesure 116. C'est la valeur mesurée qui compte, jamais la valeur annoncée.
+- **cadence mesurée** : la carte annonce 119 Hz, mais on en mesure 116 sur la carte de référence (112 à 116 Hz selon les cartes, [mesures du 30/11/2026](../../evidence/windows-2cartes/RAPPORT.md)). C'est la valeur mesurée qui compte, jamais la valeur annoncée. Les calculs ci-dessous prennent 116 Hz comme exemple : refaites-les avec votre cadence.
 - **ruptures, lacunes** : des mesures ont été perdues. Elles ne sont **jamais** inventées ni interpolées.
 - **saturations** : l'accéléromètre est réglé sur ±4 g. Au-delà, la valeur est fausse.
 - **fenêtres de 256 sans lacune** : le nombre de tranches utilisables pour le TP02.

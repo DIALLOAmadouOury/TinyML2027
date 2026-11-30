@@ -15,6 +15,8 @@ Téléverser un modèle ne suffit pas. Il faut aussi pouvoir :
 Tout se fait avec un seul outil :
 
 ```sh
+uv run python -m tinyml2027.quantize_motion --model-version motion-v1   # nomme la version (ajoutez --data datasets/motion-nano-v1 si besoin)
+./scripts/compile.sh labs/03-embedded-inference/firmware/infer_nano  # le firmware doit contenir ces en-têtes
 uv run python -m tinyml2027.release build    --version motion-v1     # crée releases/motion-v1/
 uv run python -m tinyml2027.release validate releases/motion-v1      # contrôle hors ligne
 uv run python -m tinyml2027.release flash    releases/motion-v1      # téléverse et vérifie

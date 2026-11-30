@@ -65,6 +65,25 @@ git -C "$DEST" checkout -q --force "$TFLM_ARDUINO_COMMIT"
 test "$(git -C "$DEST" rev-parse HEAD)" = "$TFLM_ARDUINO_COMMIT"
 echo "Arduino_TensorFlowLite : $(git -C "$DEST" rev-parse HEAD)"
 
+if [ "$EXT" = zip ]; then
+  # Windows : compilateur C++ du PC pour le test des features C++ du TP03 (tests/test_features_cpp.py).
+  # macOS et Linux utilisent le clang++ / g++ du système.
+  step "Compilateur C++ w64devkit $W64DEVKIT_VERSION (GCC, Windows)"
+  GXX="$ROOT/.tools/w64devkit/bin/g++.exe"
+  if [ ! -x "$GXX" ]; then
+    mkdir -p "$ROOT/.tools/dl"
+    ARC="w64devkit-x64-$W64DEVKIT_VERSION.7z.exe"
+    curl -fsSL -o "$ROOT/.tools/dl/$ARC" "https://github.com/skeeto/w64devkit/releases/download/v$W64DEVKIT_VERSION/$ARC"
+    GOT="$(sha256 "$ROOT/.tools/dl/$ARC")"
+    [ "$GOT" = "$W64DEVKIT_X64_SHA256" ] || { echo "ERREUR : SHA-256 de $ARC = $GOT, attendu $W64DEVKIT_X64_SHA256"; exit 1; }
+    echo "$ARC : SHA-256 OK"
+    # Archive 7z auto-extractible : -o<dossier> -y, sans fenêtre ni installation.
+    "$ROOT/.tools/dl/$ARC" -y -o"$(cygpath -w "$ROOT/.tools")" > /dev/null
+    rm -f "$ROOT/.tools/dl/$ARC"
+  fi
+  "$GXX" --version | head -1
+fi
+
 step "Python (uv.lock)"
 command -v uv >/dev/null || { echo "ERREUR : uv absent (https://docs.astral.sh/uv/getting-started/installation/)"; exit 1; }
 uv sync --frozen
