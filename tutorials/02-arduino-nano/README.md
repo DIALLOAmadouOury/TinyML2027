@@ -53,7 +53,7 @@ La carte originale et la Rev2 utilisent des capteurs et des bibliothèques diff�
 |---|---|---|
 | IMU | LSM9DS1 | BMI270 + BMM150 |
 | Bibliothèque Arduino officielle | `Arduino_LSM9DS1` | `Arduino_BMI270_BMM150` |
-| Cadence de l'accéléromètre | 119 Hz annoncés, **116 Hz mesurés** | 100 Hz annoncés, non mesuré ici |
+| Cadence de l'accéléromètre | 119 Hz annoncés, **112 à 116 Hz mesurés** selon la carte | 100 Hz annoncés, non mesuré ici |
 
 Les deux révisions apparaissent sous le nom « Nano 33 BLE ». Pour les distinguer, téléversez le programme qui interroge les capteurs.
 
@@ -65,7 +65,7 @@ Les deux révisions apparaissent sous le nom « Nano 33 BLE ». Pour les disting
 
 `-p PORT` sélectionne automatiquement le port si une seule Nano est détectée. Avec plusieurs cartes, remplacez `PORT` par le chemin de la carte souhaitée dans la sortie de `board list`. Appuyez sur **Entrée** dans le moniteur, puis sur **Ctrl+C** pour en sortir.
 
-Cherchez `verdict=nano33ble_sense_original` ou `verdict=nano33ble_sense_rev2`. Pour chaque sketch suivant qui lit l’IMU, ajoutez `REV=rev2` devant la compilation et le téléversement si vous utilisez une Rev2. Pour l’étape 4, utilisez par exemple `REV=rev2 ./scripts/compile.sh examples/04_imu`. Dans Arduino IDE, décommentez la ligne `#define NANO_REV2` en tête du sketch.
+Cherchez `verdict=nano33ble_sense_original` ou `verdict=nano33ble_sense_rev2`. Seule cette ligne compte. La liste `i2c_devices` peut changer d’une carte à l’autre. Sur deux cartes originales, elle ne contenait pas `0x5F`, l’adresse du capteur d’humidité, et le verdict restait `nano33ble_sense_original` ([mesures du 30/11/2026](../../evidence/windows-2cartes/RAPPORT.md)). Pour chaque sketch suivant qui lit l’IMU, ajoutez `REV=rev2` devant la compilation et le téléversement si vous utilisez une Rev2. Pour l’étape 4, utilisez par exemple `REV=rev2 ./scripts/compile.sh examples/04_imu`. Dans Arduino IDE, décommentez la ligne `#define NANO_REV2` en tête du sketch.
 
 Si vous vous trompez de révision, la carte affiche une erreur claire, par exemple `ERREUR imu_begin : LSM9DS1 absent : carte Rev2 ? Decommentez #define NANO_REV2.`
 
@@ -92,7 +92,7 @@ t_ms,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,fs_acc_hz,fs_gyr_hz,gravite
 | `fs_acc_hz`, `fs_gyr_hz` | cadences mesurées de l’accéléromètre et du gyroscope | Hz |
 | `gravite` | direction dominante de la pesanteur | — |
 
-Vérifiez que `az_g` est proche de +1 g et que `gravite` indique `+Z`. Sur la carte de référence, la cadence observée est d’environ 116 Hz pour une cadence nominale de 119 Hz. Utilisez la cadence mesurée pour interpréter le signal. Au repos, le gyroscope de référence affiche environ 3,5 °/s sur X. Ce décalage à rotation nulle est appelé *biais*.
+Vérifiez que `az_g` est proche de +1 g et que `gravite` indique `+Z`. Sur la carte de référence, la cadence observée est d’environ 116 Hz pour une cadence nominale de 119 Hz. Deux autres cartes originales ont donné 115,4 et 112,5 Hz : chaque carte a sa propre cadence. Utilisez la cadence mesurée pour interpréter le signal. Au repos, le gyroscope de référence affiche environ 3,5 °/s sur X. Ce décalage à rotation nulle est appelé *biais*.
 
 ## 5. Vérifier les axes dans six positions
 

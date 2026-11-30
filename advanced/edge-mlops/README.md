@@ -15,6 +15,8 @@ Une *release* est un ensemble de fichiers associés à une version. Elle contien
 Avant de construire `motion-v2`, créez `motion-v1` avec les fichiers préparés au TP03. Si cette version existe déjà, passez directement à sa validation. Le programme compare l’empreinte dans `model_data.h` à celle du fichier INT8 et vérifie que le binaire est au moins aussi récent que cet en-tête.
 
 ```sh
+uv run python -m tinyml2027.quantize_motion --model-version motion-v1   # nomme la version (ajoutez --data datasets/motion-nano-v1 si besoin)
+./scripts/compile.sh labs/03-embedded-inference/firmware/infer_nano  # le firmware doit contenir ces en-têtes
 uv run python -m tinyml2027.release build    --version motion-v1     # crée releases/motion-v1/
 uv run python -m tinyml2027.release validate releases/motion-v1      # contrôle hors ligne
 uv run python -m tinyml2027.release flash    releases/motion-v1      # téléverse et vérifie

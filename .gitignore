@@ -8,6 +8,8 @@ __pycache__/
 # Environnement Arduino isolé (créé par scripts/setup.sh)
 .arduino/
 build/
+# Compilateur C++ hôte pour Windows (créé par scripts/setup.sh)
+.tools/
 
 # Artefacts générés par les TP (régénérables)
 results/

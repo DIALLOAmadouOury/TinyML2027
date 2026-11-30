@@ -32,7 +32,7 @@ Trois classes, dans cet ordre : `stationary`, `periodic`, `impact`. Chaque sessi
 
 ## 3. Fenêtres
 
-- Cadence native du capteur, sans réglage de registre : 119 Hz annoncés sur la carte originale (≈ 116 Hz mesurés), 100 Hz annoncés sur la Rev2 (non mesuré).
+- Cadence native du capteur, sans réglage de registre : 119 Hz annoncés sur la carte originale (116 Hz mesurés sur la carte de référence, 112,5 et 115,4 Hz sur deux autres cartes : la cadence varie d'une carte à l'autre et se mesure toujours), 100 Hz annoncés sur la Rev2 (non mesuré).
 - Fenêtre de **N = 256** mesures, pas de **128** (recouvrement de 50 %).
 - Cadence de chaque fenêtre, calculée de la même façon en Python et en C++ :
   `fs_win = (N − 1) / ((t_us[N−1] − t_us[0]) · 10⁻⁶)` Hz.

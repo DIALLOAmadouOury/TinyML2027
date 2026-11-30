@@ -31,6 +31,9 @@ constexpr int kLog2N = 8;
 constexpr float kBandLowHz = 0.5f;
 constexpr float kBandHighHz = 10.0f;
 constexpr float kRmsEps = 1e-6f;  // contrat v0.3
+// π en float. M_PI n'est pas du C++ standard : MinGW (Windows) ne le définit pas
+// avec -std=c++14. Même valeur float que static_cast<float>(M_PI).
+constexpr float kPi = 3.14159265358979323846f;
 
 struct Features {
   float fs_hz;
@@ -46,7 +49,7 @@ class Extractor {
   void begin() {
     sum_w2_ = 0.0f;
     for (int n = 0; n < kN; ++n) {
-      window_[n] = 0.5f - 0.5f * cosf(2.0f * static_cast<float>(M_PI) * n / kN);
+      window_[n] = 0.5f - 0.5f * cosf(2.0f * kPi * n / kN);
       sum_w2_ += window_[n] * window_[n];
     }
     size_t len = sizeof(fft_mem_);

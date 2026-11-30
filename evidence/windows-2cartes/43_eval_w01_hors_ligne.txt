@@ -1,0 +1,13 @@
+# Modèle artifacts/motion (test s05, réentraîné sous Windows le 30/11) évalué hors ligne sur data/ = session w01 (carte originale, Windows, 24/11)
+fp32 accuracy 1.000 sur 51 fenêtres
+prédit      impact  periodic  stationary
+vrai                                    
+impact          17         0           0
+periodic         0        17           0
+stationary       0         0          17
+int8 accuracy 1.000 sur 51 fenêtres
+prédit      impact  periodic  stationary
+vrai                                    
+impact          17         0           0
+periodic         0        17           0
+stationary       0         0          17

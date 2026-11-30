@@ -1,0 +1,7 @@
+$ uv run pytest tests/test_features_cpp.py -v
+tests/test_features_cpp.py::test_cpp_features_match_python PASSED        [100%]
+
+============================== 1 passed in 2.25s ==============================
+$ uv run pytest -q
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+42 passed, 1 warning in 16.59s

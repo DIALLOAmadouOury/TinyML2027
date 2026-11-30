@@ -15,7 +15,7 @@ Suivez le [guide d’installation](docs/INSTALLATION.md) pour préparer les outi
 ```sh
 git clone https://github.com/wld-code/TinyML2027.git
 cd TinyML2027
-./scripts/setup.sh          # installe tout dans le dossier du projet (≈ 3 Go)
+./scripts/setup.sh          # installe tout dans le dossier du projet (≈ 3 Go, 4 Go sous Windows)
 uv run pytest -q            # vérifie l'installation
 ```
 

@@ -28,6 +28,10 @@ uv run python -m tinyml2027.quantize_motion
 uv run python -m tinyml2027.quantize_motion --data datasets/motion-nano-v1
 ```
 
+Sans l’option `--data`, le script lit `data/`. S’il n’y trouve pas la session de test, il s’arrête avec `aucun enregistrement valide de la session s05 … indiquez le dataset utilisé au TP01/TP02` : relancez avec `--data`.
+
+Votre modèle s’annonce `motion-local` sur la carte. Le modèle de référence du dépôt s’appelle `motion-v1`. Deux entraînements sur deux ordinateurs ne donnent pas exactement les mêmes poids, à cause d’arrondis différents dans TensorFlow. Les empreintes SHA-256 diffèrent donc, même avec des scores identiques. Pour choisir un autre nom, ajoutez `--model-version mon-nom`.
+
 Dans `artifacts/motion/comparison.json`, comparez les tailles, les scores et les classes prédites sur les mêmes fenêtres de test. Vérifiez que la commande annonce huit fenêtres témoins (*golden vectors*) et produit les en-têtes du firmware.
 
 ![Quantification de l’entrée INT8](../../docs/figures/tp03-quantification-entree.png)
@@ -38,7 +42,9 @@ Sur le test de référence, les versions FP32 et INT8 obtiennent toutes deux une
 
 ## 2. Vérifier les caractéristiques en C++ sur l’ordinateur
 
-Le firmware utilise la FFT kissfft fournie avec Arduino_TensorFlowLite. Lancez le test qui compile le calcul C++ sur l’ordinateur et le compare aux résultats Python. Attendez `1 passed`. Si le test est ignoré, vérifiez que l’étape 1 a produit `golden_vectors.npz`.
+Le firmware utilise la FFT kissfft fournie avec Arduino_TensorFlowLite. Lancez le test qui compile le calcul C++ sur l’ordinateur et le compare aux résultats Python. Attendez `1 passed`. Si le test est ignoré, lisez la raison affichée. Sans `golden_vectors.npz`, refaites l’étape 1. Avec `pas de compilateur C++`, installez le compilateur, puis relancez le test. Un test ignoré n’a rien vérifié : ne passez pas à la carte sur la foi de ce résultat.
+
+macOS utilise le `clang++` des Command Line Tools (`xcode-select --install`) et Linux le `g++` du système (`sudo apt install g++`). Sous Windows, `./scripts/setup.sh` installe [w64devkit](https://github.com/skeeto/w64devkit) 2.11.0 (GCC 16.2.0) dans `.tools/` après avoir vérifié son empreinte SHA-256. Le test le trouve sans modifier le `PATH`.
 
 ```sh
 uv run pytest tests/test_features_cpp.py -v
@@ -83,7 +89,7 @@ Un meilleur score sous 0,6 déclenche l’indication `(incertain)`. Un score él
 
 Comparez `feat_us` (calcul des caractéristiques) et `invoke_us` (exécution du modèle) à l’intervalle entre deux décisions. Cet intervalle vaut environ 1,1 s à 116 Hz. Dans l’essai de référence, le calcul des caractéristiques prend 0,62 à 0,67 ms et l’inférence 0,09 à 0,13 ms. Relevez vos mesures ainsi que la mémoire utilisée par le modèle dans l’*arena* (champ `arena_used` dans l’en-tête du rejeu).
 
-En cas d’échec du téléversement, fermez le moniteur et appuyez deux fois rapidement sur RESET. La LED orange pulse quand la carte attend un programme. Relancez `./scripts/upload.sh labs/03-embedded-inference/firmware/infer_nano` avec `REV=rev2` devant la commande si nécessaire. Envoyez ensuite `R` et comparez l’empreinte `# model_sha256` annoncée par la carte à `model_int8_sha256` dans `artifacts/motion/release_manifest.json`. L’[extension MLOps](../../advanced/edge-mlops/README.md) reprend cette vérification pour gérer plusieurs versions.
+En cas d’échec du téléversement, fermez le moniteur et appuyez deux fois rapidement sur RESET. La LED orange pulse quand la carte attend un programme. Relancez `./scripts/upload.sh labs/03-embedded-inference/firmware/infer_nano` avec `REV=rev2` devant la commande si nécessaire. Envoyez ensuite `R` et comparez l’empreinte `# model_sha256` annoncée par la carte à `model_int8_sha256` dans `artifacts/motion/release_manifest.json`. Le nom `# model_version` ne suffit pas : deux modèles différents peuvent porter le même nom. L’[extension MLOps](../../advanced/edge-mlops/README.md) reprend cette vérification pour gérer plusieurs versions.
 
 Le rejeu et le direct ont été vérifiés sur la Nano originale. La validation de la Rev2 se limite à la compilation. Les [mesures sur carte](../../evidence/tp03/README.md), les [tailles compilées](../../evidence/compilation/README.md) et la [synthèse des essais](../../docs/VALIDATION.md) donnent les résultats de référence.
 
