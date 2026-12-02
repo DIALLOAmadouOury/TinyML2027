@@ -36,3 +36,4 @@ releases/
 
 # Clés Edge Impulse et autres configurations privées locales
 .env
+data_backup_*/
