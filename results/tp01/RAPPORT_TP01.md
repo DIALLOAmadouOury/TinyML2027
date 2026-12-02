@@ -156,5 +156,3 @@ Pour régénérer les résultats à partir des acquisitions locales :
 uv run python -m tinyml2027.build_features
 uv run python scripts/visualize_tp01.py
 ```
-
-*Rapport rédigé avec une assistance à la structuration et à la rédaction ; résultats issus des acquisitions matérielles de l'étudiant. Les interprétations doivent être relues et comprises avant le rendu.*
