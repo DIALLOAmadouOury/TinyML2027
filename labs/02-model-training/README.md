@@ -112,6 +112,29 @@ ls artifacts/motion
 
 **Résultat attendu :** `calibration_train.npy`, `labels.json`, `metrics.json`, `model.keras`, `model_fp32.tflite`, `preprocessing.json`, `test_predictions.csv` et `training_config.json`. La section 4 décrit leur rôle. Une nouvelle exécution de l’étape 5 remplace ces fichiers.
 
+### Variante — Suivre l’entraînement dans Jupyter
+
+Le notebook [`tp02-entrainement.ipynb`](notebooks/tp02-entrainement.ipynb) reprend les étapes 2 à 6 cellule par cellule. Il montre en plus l’évolution de l’entraînement : courbes de perte et d’accuracy, mises à jour toutes les 10 époques. Il utilise les fonctions de `train_motion`, avec le même prétraitement, le même réseau et la même graine aléatoire, et aboutit donc au même modèle que la commande de l’étape 5.
+
+1. Depuis la racine du dépôt, lancez JupyterLab sur le dossier du notebook :
+
+   ```sh
+   uv run jupyter lab labs/02-model-training/notebooks
+   ```
+
+2. Dans le navigateur, ouvrez `tp02-entrainement.ipynb`. Vérifiez en haut à droite que le noyau est *Python 3 (ipykernel)*.
+3. Dans la première cellule de code, réglez `TEST_SESSION` (par défaut `s05`). Laissez `DATA = None` : le notebook utilise `data/` s’il contient vos captures, et sinon le jeu publié.
+4. Exécutez *Run → Run All Cells*. L’exécution complète dure environ une minute.
+
+**Résultat attendu.**
+- Section 1 : la même table de fenêtres qu’à l’étape 2.
+- Section 4 : les courbes d’entraînement et de validation se dessinent pendant l’apprentissage. La session de validation est une session d’entraînement, jamais celle du test.
+- Section 5 : les mêmes macro-F1 par pli que les lignes `CV` de l’étape 5.
+- Section 6 : la matrice de confusion du test et la liste des fenêtres mal classées.
+- Section 7 : le notebook lance la commande de l’étape 5, écrit `artifacts/motion/` et affiche `Le notebook et la commande donnent le même modèle.`
+
+Si la dernière cellule s’arrête sur `le notebook et la commande ne donnent pas le même modèle`, ne passez pas au TP03 et signalez-le à l’enseignant. Le notebook n’utilise pas de données cachées : toutes les valeurs affichées sont calculées depuis `DATA`.
+
 ## 2. Vérifier le prétraitement
 
 Le prétraitement transforme les caractéristiques avant de les fournir au modèle. Le logarithme réduit l’étendue des valeurs de RMS et de puissance de bande. Les petites constantes évitent de calculer le logarithme de zéro. Vérifiez l’ordre des entrées dans `artifacts/motion/preprocessing.json`.
