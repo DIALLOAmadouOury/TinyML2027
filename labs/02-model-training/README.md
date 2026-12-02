@@ -122,16 +122,19 @@ Le notebook [`tp02-entrainement.ipynb`](notebooks/tp02-entrainement.ipynb) repre
    uv run jupyter lab labs/02-model-training/notebooks
    ```
 
-2. Dans le navigateur, ouvrez `tp02-entrainement.ipynb`. Vérifiez en haut à droite que le noyau est *Python 3 (ipykernel)*.
+2. Dans le navigateur, ouvrez `tp02-entrainement.ipynb`. Vérifiez en haut à droite que le noyau est *Python 3 (ipykernel)*. Le notebook s’ouvre sur le tableau des étapes, qui indique pour chacune si elle entraîne un modèle.
 3. Dans la première cellule de code, réglez `TEST_SESSION` (par défaut `s05`). Laissez `DATA = None` : le notebook utilise `data/` s’il contient vos captures, et sinon le jeu publié.
-4. Exécutez *Run → Run All Cells*. L’exécution complète dure environ une minute.
+4. Cliquez sur la première cellule, puis appuyez sur **Maj + Entrée** pour l’exécuter et passer à la suivante. Lisez chaque résultat.
+5. **Partie A — Préparer.** Elle n’entraîne aucun modèle. Elle affiche la table des fenêtres, les figures des caractéristiques par geste, le schéma de partition, le prétraitement et l’architecture du réseau (67 paramètres). Elle se termine par le **récapitulatif avant l’entraînement**. Arrêtez-vous sur ce tableau et vérifiez-le : la session de test ne doit figurer ni dans les sessions d’entraînement ni dans celles qui ont servi au prétraitement.
+6. **Partie B — Entraîner.** Continuez avec Maj + Entrée. Les courbes de perte et d’accuracy se redessinent toutes les 10 époques. La session de validation est une session d’entraînement, jamais celle du test.
+7. **Partie C — Évaluer et exporter.** Elle affiche la matrice de confusion du test et les fenêtres mal classées, puis lance la commande de l’étape 5.
+
+Pour tout exécuter d’un coup, utilisez *Run → Run All Cells* (environ une minute).
 
 **Résultat attendu.**
-- Section 1 : la même table de fenêtres qu’à l’étape 2.
-- Section 4 : les courbes d’entraînement et de validation se dessinent pendant l’apprentissage. La session de validation est une session d’entraînement, jamais celle du test.
-- Section 5 : les mêmes macro-F1 par pli que les lignes `CV` de l’étape 5.
-- Section 6 : la matrice de confusion du test et la liste des fenêtres mal classées.
-- Section 7 : le notebook lance la commande de l’étape 5, écrit `artifacts/motion/` et affiche `Le notebook et la commande donnent le même modèle.`
+- Récapitulatif (parcours B) : sessions d’entraînement `s01, s02, s03, s04`, 204 fenêtres (68 par geste), test `s05` avec 51 fenêtres.
+- Étape 7 du notebook : les mêmes macro-F1 par pli que les lignes `CV` de l’étape 5.
+- Dernière cellule : écriture de `artifacts/motion/` et message `Le notebook et la commande donnent le même modèle.`
 
 Si la dernière cellule s’arrête sur `le notebook et la commande ne donnent pas le même modèle`, ne passez pas au TP03 et signalez-le à l’enseignant. Le notebook n’utilise pas de données cachées : toutes les valeurs affichées sont calculées depuis `DATA`.
 
