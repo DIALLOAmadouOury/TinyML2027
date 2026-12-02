@@ -10,25 +10,107 @@
 
 Nous comparerons deux méthodes simples et un réseau de neurones. Le réseau sera exporté avec les paramètres nécessaires pour reproduire ses calculs sur la carte au TP03.
 
-## 1. Réserver une session et lancer l’entraînement
+## 1. De la donnée au modèle, pas à pas
 
-Consultez le rapport qualité du TP01. Vérifiez que les trois gestes sont représentés dans les sessions retenues. Dans le parcours de référence, `s01` à `s04` servent à l’entraînement et `s05` au test. Si vous avez collecté quatre sessions, utilisez l’identifiant de votre session réservée à la place de `s05`.
+Les commandes s’exécutent dans un terminal ouvert à la racine du dépôt : Terminal sous macOS et Linux, Git Bash sous Windows. Elles sont identiques sur les trois systèmes. Choisissez votre parcours à l’étape 2 et exécutez les étapes dans l’ordre.
 
-Sans données du TP01, construisez la table depuis les [enregistrements publiés](../../datasets/motion-nano-v1/README.md). Cette commande écrit dans le dossier de résultats du TP01.
+### Étape 1 — Se placer dans le dépôt et vérifier l’environnement
+
+```sh
+cd chemin/vers/TinyML2027
+uv run python -c "import tinyml2027, tensorflow as tf; print('TensorFlow', tf.__version__)"
+```
+
+**Résultat attendu :** `TensorFlow 2.21.0`. Si `uv` est introuvable ou si l’import échoue, reprenez le [guide d’installation](../../docs/INSTALLATION.md).
+
+### Étape 2 — Construire la table des caractéristiques
+
+Cette étape relit les enregistrements bruts, les découpe en fenêtres et calcule les quatre caractéristiques. Elle produit `results/tp01/features.csv`, la seule entrée de l’entraînement.
+
+**Parcours A, avec vos captures du TP01** (dossier `data/`) :
+
+```sh
+uv run python -m tinyml2027.build_features
+```
+
+**Parcours B, sans carte**, avec les [enregistrements publiés](../../datasets/motion-nano-v1/README.md) :
 
 ```sh
 uv run python -m tinyml2027.build_features --data datasets/motion-nano-v1
 ```
 
+**Résultat attendu (parcours B) :**
+
+```text
+255 fenêtres, 255 valides -> results/tp01/features.csv
+condition   impact  periodic  stationary
+session_id
+s01             17        17          17
+...
+s05             17        17          17
+```
+
+**Contrôle.** Chaque session doit contenir des fenêtres pour les trois gestes. Avec vos captures, les nombres diffèrent : ils dépendent de votre cadence et de la qualité des essais. Si une case vaut 0, refaites l’essai manquant au TP01 ou excluez cette session du test. L’erreur `aucun enregistrement dans data/manifest.csv` signifie que le dossier `data/` est vide : suivez le parcours B.
+
+### Étape 3 — Contrôler les données avant d’entraîner
+
+Ouvrez `results/tp01/quality_report.md` dans votre éditeur. Vérifiez la cadence mesurée de chaque enregistrement et l’absence de lacunes, puis comparez les médianes des caractéristiques par geste. Tracez ensuite la table :
+
+```sh
+uv run python -m tinyml2027.plot_tp01 features
+```
+
+**Résultat attendu :** `results/tp01/figures/features_boites.png` et `features_nuages.png`. Repérez les gestes dont les nuages se recouvrent. Ce sont ceux que le modèle confondra le plus probablement.
+
+### Étape 4 — Choisir la session de test
+
 ![Répartition des sessions entre entraînement et test](../../docs/figures/tp02-partition-sessions.png)
 
-Deux fenêtres voisines partagent 50 % de leurs mesures. Les répartir au hasard entre entraînement et test permettrait au modèle de retrouver des mesures déjà vues et rendrait le score trop optimiste. Gardez chaque session entière dans le même ensemble.
+Deux fenêtres voisines partagent 50 % de leurs mesures. Les répartir au hasard entre entraînement et test permettrait au modèle de retrouver des mesures déjà vues et rendrait le score trop optimiste. Une session entière est donc réservée au test.
+
+Dans le parcours de référence, `s01` à `s04` servent à l’entraînement et `s05` au test. Si vous avez collecté quatre sessions, choisissez la dernière, par exemple `s04`. Décidez-le **avant** de lancer l’entraînement et ne changez plus d’avis en fonction du score de test.
+
+### Étape 5 — Lancer l’entraînement
 
 ```sh
 uv run python -m tinyml2027.train_motion --test-session s05
 ```
 
-Vérifiez les identifiants affichés pour l’entraînement et le test. Le programme ignore les fenêtres invalides et exige au moins deux sessions d’entraînement et une session de test. Les deux ensembles doivent contenir les trois gestes.
+Remplacez `s05` par votre session de test. L’exécution dure environ 20 s. Le programme ignore les fenêtres invalides, compare trois modèles par validation croisée sur les sessions d’entraînement, réentraîne ces modèles puis les évalue une seule fois sur la session de test.
+
+**Résultat attendu (parcours B) :**
+
+```text
+train : sessions ['s01', 's02', 's03', 's04'], 204 fenêtres ; test : s05, 51 fenêtres
+  CV dummy    : macro-F1 par pli [0.167, 0.167, 0.167, 0.167], moyenne 0.167
+  CV logistic : macro-F1 par pli [0.941, 1.0, 0.669, 0.98], moyenne 0.898
+  CV dense    : macro-F1 par pli [0.941, 1.0, 0.556, 0.961], moyenne 0.864
+  TEST dummy    : accuracy 0.333, macro-F1 0.167
+  TEST logistic : accuracy 0.980, macro-F1 0.980
+  TEST dense    : accuracy 0.961, macro-F1 0.961
+matrice de confusion du réseau sur le test (lignes = vrai, colonnes = prédit, ordre ['stationary', 'periodic', 'impact']) :
+  stationary [15, 0, 2]
+  periodic   [0, 17, 0]
+  impact     [0, 0, 17]
+artefacts : artifacts/motion
+```
+
+Avec les mêmes données, une nouvelle exécution redonne exactement ces valeurs : la graine aléatoire est fixée (`seed` dans `training_config.json`). Les sections 3 et 4 expliquent comment lire ces lignes.
+
+**Contrôle.** La première ligne doit lister uniquement vos sessions d’entraînement, et la session de test ne doit pas y figurer.
+
+**Dépannage.**
+- `il faut une session de test et au moins 2 sessions d'entraînement` : l’identifiant passé à `--test-session` n’existe pas dans la table, ou il reste moins de deux autres sessions.
+- `train : aucune fenêtre pour {...}` ou `test : aucune fenêtre pour {...}` : un geste manque dans l’un des deux ensembles. Revenez à l’étape 2.
+- `No such file or directory: 'results/tp01/features.csv'` : l’étape 2 n’a pas été faite, ou le terminal n’est pas à la racine du dépôt.
+
+### Étape 6 — Vérifier les fichiers produits
+
+```sh
+ls artifacts/motion
+```
+
+**Résultat attendu :** `calibration_train.npy`, `labels.json`, `metrics.json`, `model.keras`, `model_fp32.tflite`, `preprocessing.json`, `test_predictions.csv` et `training_config.json`. La section 4 décrit leur rôle. Une nouvelle exécution de l’étape 5 remplace ces fichiers.
 
 ## 2. Vérifier le prétraitement
 

@@ -1,7 +1,7 @@
 """TP02 — entraîner et évaluer le classifieur de mouvements, sans fuite entre sessions.
 
   uv run python -m tinyml2027.train_motion [--features results/tp01/features.csv]
-                                           [--test-session s03] [--out artifacts/motion]
+                                           [--test-session s05] [--out artifacts/motion]
 
 Démarche (docs/DATA_CONTRACT.md) :
 1. Partition PAR SESSION : la session de test est mise de côté avant toute autre
@@ -110,7 +110,7 @@ def metrics(y, proba) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--features", default="results/tp01/features.csv", type=Path)
-    ap.add_argument("--test-session", default="s03")
+    ap.add_argument("--test-session", default="s05", help="session réservée au test (défaut s05)")
     ap.add_argument("--out", default="artifacts/motion", type=Path)
     ap.add_argument("--hidden", type=int, default=8, help="neurones de la couche cachée (défaut 8)")
     args = ap.parse_args(argv)
