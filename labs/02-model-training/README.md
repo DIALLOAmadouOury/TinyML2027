@@ -112,31 +112,117 @@ ls artifacts/motion
 
 **Résultat attendu :** `calibration_train.npy`, `labels.json`, `metrics.json`, `model.keras`, `model_fp32.tflite`, `preprocessing.json`, `test_predictions.csv` et `training_config.json`. La section 4 décrit leur rôle. Une nouvelle exécution de l’étape 5 remplace ces fichiers.
 
-### Variante — Suivre l’entraînement dans Jupyter
+### Variante — Suivre l’entraînement dans JupyterLab, pas à pas
 
 Le notebook [`tp02-entrainement.ipynb`](notebooks/tp02-entrainement.ipynb) reprend les étapes 2 à 6 cellule par cellule. Il montre en plus l’évolution de l’entraînement : courbes de perte et d’accuracy, mises à jour toutes les 10 époques. Il utilise les fonctions de `train_motion`, avec le même prétraitement, le même réseau et la même graine aléatoire, et aboutit donc au même modèle que la commande de l’étape 5.
 
-1. Depuis la racine du dépôt, lancez JupyterLab sur le dossier du notebook :
+Captures réelles : JupyterLab 4.6.6, macOS 15.6, captures de l’enseignant (`data/`, identiques au jeu publié), 3 décembre 2026. Les sessions, les nombres de fenêtres et le message final doivent être identiques chez vous avec les mêmes données ; les durées et les courbes peuvent varier légèrement.
+
+#### J1. Ouvrir le notebook
+
+**Pourquoi.** JupyterLab doit démarrer dans l’environnement du projet, sinon `tinyml2027` et TensorFlow sont introuvables.
+
+1. Ouvrez un terminal à la racine du dépôt : *Terminal* sous macOS, *Git Bash* ou PowerShell sous Windows, un terminal sous Linux.
+2. Lancez :
 
    ```sh
-   uv run jupyter lab labs/02-model-training/notebooks
+   uv run jupyter lab labs/02-model-training/notebooks/tp02-entrainement.ipynb
    ```
 
-2. Dans le navigateur, ouvrez `tp02-entrainement.ipynb`. Vérifiez en haut à droite que le noyau est *Python 3 (ipykernel)*. Le notebook s’ouvre sur le tableau des étapes, qui indique pour chacune si elle entraîne un modèle.
-3. Dans la première cellule de code, réglez `TEST_SESSION` (par défaut `s05`). Laissez `DATA = None` : le notebook utilise `data/` s’il contient vos captures, et sinon le jeu publié.
-4. Cliquez sur la première cellule, puis appuyez sur **Maj + Entrée** pour l’exécuter et passer à la suivante. Lisez chaque résultat.
-5. **Partie A — Préparer.** Elle n’entraîne aucun modèle. Elle affiche la table des fenêtres, les figures des caractéristiques par geste, le schéma de partition, le prétraitement et l’architecture du réseau (67 paramètres). Elle se termine par le **récapitulatif avant l’entraînement**. Arrêtez-vous sur ce tableau et vérifiez-le : la session de test ne doit figurer ni dans les sessions d’entraînement ni dans celles qui ont servi au prétraitement.
-6. **Partie B — Entraîner.** Continuez avec Maj + Entrée. Les courbes de perte et d’accuracy se redessinent toutes les 10 époques. La session de validation est une session d’entraînement, jamais celle du test.
-7. **Partie C — Évaluer et exporter.** Elle affiche la matrice de confusion du test et les fenêtres mal classées, puis lance la commande de l’étape 5.
+3. Le navigateur s’ouvre sur le notebook. S’il ne s’ouvre pas, copiez l’adresse `http://localhost:8888/lab?token=…` affichée par le terminal. Laissez ce terminal ouvert pendant tout le TP.
 
-Pour tout exécuter d’un coup, utilisez *Run → Run All Cells* (environ une minute).
+![Le notebook TP02 ouvert dans JupyterLab, avec le tableau des étapes](../../docs/screenshots/tp02-jupyter-01-ouverture.png)
 
-**Résultat attendu.**
-- Récapitulatif (parcours B) : sessions d’entraînement `s01, s02, s03, s04`, 204 fenêtres (68 par geste), test `s05` avec 51 fenêtres.
-- Étape 7 du notebook : les mêmes macro-F1 par pli que les lignes `CV` de l’étape 5.
-- Dernière cellule : écriture de `artifacts/motion/` et message `Le notebook et la commande donnent le même modèle.`
+**Contrôle.** Le noyau `Python 3 (ipykernel)` en haut à droite, `Idle` en bas à gauche, et le tableau des étapes qui indique lesquelles entraînent un modèle.
 
-Si la dernière cellule s’arrête sur `le notebook et la commande ne donnent pas le même modèle`, ne passez pas au TP03 et signalez-le à l’enseignant. Le notebook n’utilise pas de données cachées : toutes les valeurs affichées sont calculées depuis `DATA`.
+#### J2. Exécuter cellule par cellule
+
+Cliquez dans une cellule et appuyez sur **Maj + Entrée** : la cellule s’exécute et la suivante est sélectionnée. Pendant le calcul, `[*]` s’affiche à gauche de la cellule ; à la fin, un numéro le remplace. Lisez chaque résultat avant de continuer.
+
+Pour tout exécuter d’un coup (environ une minute), utilisez le menu **Run → Run All Cells**. Si vous avez déjà exécuté des cellules, préférez **Run → Restart Kernel and Run All Cells…**, qui repart d’un noyau vide.
+
+![Menu Run de JupyterLab](../../docs/screenshots/tp02-jupyter-02-run-all.png)
+
+#### J3. Partie A — Préparer (aucun entraînement)
+
+**Étape 0, réglages.** Choisissez `TEST_SESSION` (par défaut `s05`) **avant** d’exécuter la suite, et n’en changez plus en fonction du score. Laissez `DATA = None`.
+
+![Étape 0 : réglages, racine du dépôt et versions](../../docs/screenshots/tp02-jupyter-03-reglages.png)
+
+**Contrôle.** `racine du dépôt` est votre dossier TinyML2027 ; `données` vaut `data` (vos captures) ou `datasets/motion-nano-v1` ; TensorFlow 2.21.0, graine 2027, 300 époques, 8 neurones cachés.
+
+**Étape 1, données.** La table des caractéristiques est recalculée depuis les enregistrements bruts.
+
+![Étape 1 : fenêtres par session et par geste](../../docs/screenshots/tp02-jupyter-04-donnees.png)
+
+**Contrôle.** `255 fenêtres, 255 valides` avec le jeu de référence, et des fenêtres pour les trois gestes dans chaque session. Si `ATTENTION : la table contient des données SIMULÉES` s’affiche, vous n’entraînez pas sur des mesures réelles.
+
+![Étape 1 : les quatre caractéristiques par geste](../../docs/screenshots/tp02-jupyter-05-figures.png)
+
+**À observer.** Les gestes dont les caractéristiques se recouvrent sont ceux que le modèle risque de confondre.
+
+**Étapes 2 à 4, partition, prétraitement et réseau.**
+
+![Étape 2 : une session entière est réservée au test](../../docs/screenshots/tp02-jupyter-06-partition.png)
+
+![Étape 3 : moyenne et écart-type appris sur l’entraînement, entrées avant et après standardisation](../../docs/screenshots/tp02-jupyter-07-pretraitement.png)
+
+![Étape 4 : le réseau 4-8-3 et ses 67 paramètres](../../docs/screenshots/tp02-jupyter-08-reseau.png)
+
+**Étape 5, récapitulatif.** Arrêtez-vous ici et vérifiez chaque ligne.
+
+![Étape 5 : récapitulatif avant l’entraînement](../../docs/screenshots/tp02-jupyter-09-recapitulatif.png)
+
+**Contrôle.** Sessions d’entraînement `s01, s02, s03, s04`, 204 fenêtres (68 par geste), test `s05` avec 51 fenêtres, prétraitement ajusté sur les sessions d’entraînement seulement. La session de test ne doit apparaître dans aucune autre ligne. Si une ligne ne convient pas, corrigez l’étape 0 et réexécutez la partie A.
+
+#### J4. Partie B — Entraîner
+
+**Étape 6.** Une session d’entraînement (jamais celle du test) sert de validation. Les courbes se redessinent toutes les 10 époques pendant environ 10 s.
+
+![Étape 6 : courbes de perte et d’accuracy, entraînement et validation](../../docs/screenshots/tp02-jupyter-10-courbes.png)
+
+**À observer.** La perte d’entraînement baisse jusqu’à la fin ; la perte de validation se stabilise beaucoup plus haut. L’écart entre les deux courbes mesure ce que le réseau a appris des sessions d’entraînement et qui ne se retrouve pas dans la session de validation. Changez `VAL_SESSION = "s03"` et réexécutez la cellule (**Maj + Entrée**) pour voir le pli le plus difficile.
+
+**Étape 7, validation croisée.** Chaque session d’entraînement sert à son tour de validation.
+
+![Étape 7 : macro-F1 par pli des trois modèles](../../docs/screenshots/tp02-jupyter-11-validation-croisee.png)
+
+**Contrôle.** Les macro-F1 par pli sont ceux des lignes `CV` de la commande de l’étape 5. Le modèle `dummy` (toujours la même classe) donne la référence basse, 0,167.
+
+**Étape 8, entraînement final** sur toutes les sessions d’entraînement : seule la courbe d’entraînement est tracée.
+
+![Étape 8 : entraînement final](../../docs/screenshots/tp02-jupyter-12-entrainement-final.png)
+
+#### J5. Partie C — Évaluer et exporter
+
+**Étape 9.** Le test est utilisé une seule fois.
+
+![Étape 9 : matrice de confusion et fenêtres de test mal classées](../../docs/screenshots/tp02-jupyter-13-test.png)
+
+**À observer.** Avec les données de référence : accuracy 0,961 sur 51 fenêtres ; deux fenêtres `stationary` classées `impact`. Comparez leurs caractéristiques aux médianes du rapport qualité du TP01 pour expliquer l’erreur. Ne modifiez pas le modèle à cause de ce score.
+
+**Étape 10.** La cellule lance la commande de l’étape 5 et vérifie qu’elle donne le même modèle que le notebook.
+
+![Étape 10 : export de artifacts/motion/ et égalité avec la commande](../../docs/screenshots/tp02-jupyter-14-export.png)
+
+**Contrôle.** Le bloc `Saved artifact at … TensorSpec …` vient du convertisseur TensorFlow Lite : il est normal. La dernière ligne doit être `Le notebook et la commande donnent le même modèle. Passez au TP03 avec artifacts/motion/.` Si la cellule s’arrête sur `le notebook et la commande ne donnent pas le même modèle`, ne passez pas au TP03 et signalez-le à l’enseignant.
+
+#### J6. Terminer
+
+1. **File → Save Notebook** (**Cmd + S** / **Ctrl + S**) pour garder vos résultats.
+2. **File → Shut Down**, puis fermez le terminal.
+3. Vérifiez que `artifacts/motion/` contient les fichiers listés à l’étape 6.
+
+#### Dépannage JupyterLab
+
+| Symptôme | Cause et solution |
+| :-- | :-- |
+| `ModuleNotFoundError: tinyml2027` | JupyterLab n’a pas été lancé avec `uv run` : relancez la commande de J1 |
+| `racine du dépôt TinyML2027 introuvable` | Le notebook a été copié hors du dépôt : ouvrez celui de `labs/02-model-training/notebooks/` |
+| `aucune fenêtre pour la session s05` | `TEST_SESSION` n’existe pas dans vos données : choisissez une session listée à l’étape 1 |
+| `il faut au moins deux sessions d’entraînement` | Enregistrez au moins trois sessions au TP01 (deux pour l’entraînement, une pour le test) |
+| `NameError: name 'train_dense' is not defined` | La cellule qui définit `LivePlot` et `train_dense` (étape 6) n’a pas été exécutée : exécutez-la, puis la suivante |
+| Le noyau reste `Busy` plus de 3 minutes | **Kernel → Interrupt Kernel**, puis relancez depuis la cellule arrêtée |
 
 ## 2. Vérifier le prétraitement
 
