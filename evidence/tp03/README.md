@@ -15,3 +15,21 @@
 | Direct, tapoter (20 s) | 16/17 « impact » ; la dernière fenêtre, classée « stationary » (crest 3,3), a sans doute été prise après la fin des tapotements (`tp03-live-impact-macos15.6-v1.txt`) | **validé sur matériel** |
 
 Pendant le test en direct, le geste était fait par l'enseignant, à la consigne donnée dans la conversation. Le journal brut de chaque essai est enregistré à partir de l'envoi de la commande `L`.
+
+## TP03 v2 : plusieurs réseaux, notebook et pilotage de la carte (3 décembre 2026)
+
+**Poste :** macOS 15.6 (Apple M4), Python 3.12.7, TensorFlow 2.21.0. **Carte :** Nano 33 BLE Sense originale (LSM9DS1), `/dev/cu.usbmodem11101`. **Données :** captures de l'enseignant, identiques octet pour octet à `datasets/motion-nano-v1`.
+**Modèle :** `motion-local` (4-8-3 réentraîné par le notebook du TP02), INT8, 2 192 octets, SHA-256 `742109a1f32c2c42…`. Les en-têtes de ce modèle ne sont pas commités : le firmware du dépôt garde ceux de `motion-v1`.
+
+| Étape | Résultat | Statut |
+|---|---|---|
+| Étude sur 7 réseaux (`quant_study`) | 28 couples FP32/INT8 sur les sessions d'entraînement ; accord des classes ≥ 0,995 ; 0 LSB entre l'inférence entière à la main et LiteRT (`tp03-quant-study-macos15.6.csv`) | testé (hôte) |
+| Notebook `tp03-quantification-deploiement.ipynb` | exécuté de haut en bas par nbconvert, carte branchée, sans erreur | testé |
+| Compilation, carte originale | 183 984 octets de Flash (18 %), 61 792 octets de RAM statique (23 %) | compilé |
+| Rejeu des 8 golden vectors | 8/8 OK, 0 LSB, même SHA-256, arena 788/4096 octets (`tp03-replay-macos15.6-motion-local.txt`) | **validé sur matériel** |
+| Rejeu lu pendant le redémarrage | le rejeu automatique du démarrage, lu sans en-tête, est refusé (`MODÈLE DIFFÉRENT`) ; corrigé dans `board.py`, qui attend la fin du démarrage (`tp03-replay-sans-en-tete-refuse.txt`) | défaut corrigé |
+| Direct, immobile (20 s) | 15/17 « stationary » ; fenêtres 12 et 13 classées « impact » (scores 0,80 et 0,84) avec une rms de 0,0007 à 0,0008 g contre 0,0005 g juste avant : petite vibration probable (`tp03-live-stationary-macos15.6-motion-local.txt`) | **validé sur matériel** |
+| Direct, glisser (20 s) | 17/17 « periodic » (`tp03-live-periodic-macos15.6-motion-local.txt`) | **validé sur matériel** |
+| Direct, tapoter (20 s) | 17/17 « impact », rms ≈ 0,015 g, plus forte qu'à l'enregistrement (`tp03-live-impact-macos15.6-motion-local.txt`) | **validé sur matériel** |
+
+Figure : `docs/figures/tp03-live-scores-motion-local.png`. Non testé : Rev2, Windows et Linux pour ce nouveau parcours.
