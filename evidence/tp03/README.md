@@ -33,3 +33,5 @@ Pendant le test en direct, le geste était fait par l'enseignant, à la consigne
 | Direct, tapoter (20 s) | 17/17 « impact », rms ≈ 0,015 g, plus forte qu'à l'enregistrement (`tp03-live-impact-macos15.6-motion-local.txt`) | **validé sur matériel** |
 
 Figure : `docs/figures/tp03-live-scores-motion-local.png`. Non testé : Rev2, Windows et Linux pour ce nouveau parcours.
+
+**Exécution du notebook pour les captures** (même jour, même carte, carte posée) : rejeu 8/8 OK, même SHA-256 (`tp03-replay-macos15.6-motion-local-notebook.txt`) ; direct immobile 17/17 « stationary » (`tp03-live-stationary-macos15.6-motion-local-notebook.txt`). Captures JupyterLab 4.6.6 dans `docs/screenshots/tp03-jupyter-*.png`, prises avec Chromium headless (Playwright) sur ce notebook déjà exécuté, sans exécuter de cellule.

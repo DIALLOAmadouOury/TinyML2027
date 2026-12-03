@@ -123,23 +123,24 @@ def plot(summary: pd.DataFrame, out_dir: Path | None = OUT / "figures", show: bo
     import matplotlib.pyplot as plt
 
     x = np.arange(len(summary))
-    fig, ax = plt.subplots(1, 2, figsize=(12, 3.8))
+    fig, ax = plt.subplots(1, 2, figsize=(12, 4.2))
     w = 0.38
     ax[0].bar(x - w / 2, summary.fp32_octets, w, label="FP32", color="#8da0cb")
     ax[0].bar(x + w / 2, summary.int8_octets, w, label="INT8", color="#fc8d62")
     for i, r in summary.iterrows():
         ax[0].text(i + w / 2, r.int8_octets, f"{r.int8_vs_fp32:+.0%}", ha="center", va="bottom", fontsize=8)
     ax[0].set_ylabel("taille du fichier .tflite (octets)")
-    ax[0].set_title("Taille : INT8 n'est plus petit qu'au-delà de quelques centaines de paramètres")
+    ax[0].set_title("Taille du fichier : FP32 contre INT8", fontsize=10)
     ax[1].bar(x - w / 2, summary.acc_fp32, w, label="FP32", color="#8da0cb")
     ax[1].bar(x + w / 2, summary.acc_int8, w, label="INT8", color="#fc8d62")
     ax[1].plot(x, summary.accord, "k.", ms=10, label="accord FP32 / INT8")
     ax[1].set_ylim(0, 1.05)
-    ax[1].set_ylabel("validation croisée (sessions d'entraînement)")
-    ax[1].set_title("Accuracy : la quantification change très peu les décisions")
+    ax[1].set_ylabel("accuracy en validation croisée")
+    ax[1].set_title("Accuracy et accord des classes", fontsize=10)
     for a in ax:
         a.set_xticks(x, summary.modele, rotation=25, ha="right", fontsize=8)
         a.legend(fontsize=8, loc="lower right")
+    fig.suptitle("MESURE — 7 réseaux, validation croisée sur les sessions d'entraînement (test jamais lu)", fontsize=10)
     fig.tight_layout()
     if out_dir is not None:
         Path(out_dir).mkdir(parents=True, exist_ok=True)

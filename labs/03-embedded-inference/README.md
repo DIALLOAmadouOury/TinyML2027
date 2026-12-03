@@ -14,14 +14,10 @@ Toutes les 128 mesures, la carte reprend les 256 dernières, calcule les quatre 
 
 ### Deux façons de suivre le TP
 
-- **Commandes** : les étapes ci-dessous, dans un terminal.
-- **Notebook** : [`notebooks/tp03-quantification-deploiement.ipynb`](notebooks/tp03-quantification-deploiement.ipynb) exécute les mêmes scripts cellule par cellule et affiche ce qu’ils calculent : calibration, poids INT8, inférence entière refaite à la main, étude sur plusieurs réseaux, puis compilation, téléversement, rejeu et direct sur la carte. Lancez-le depuis la racine du dépôt :
+- **Commandes** : les étapes 1 à 7 ci-dessous, dans un terminal.
+- **Notebook JupyterLab** : [`notebooks/tp03-quantification-deploiement.ipynb`](notebooks/tp03-quantification-deploiement.ipynb) exécute les mêmes scripts cellule par cellule et montre ce qu’ils calculent. Suivez le [parcours JupyterLab pas à pas](#parcours-jupyterlab-pas-à-pas) en fin de page.
 
-```sh
-uv run jupyter lab labs/03-embedded-inference/notebooks/tp03-quantification-deploiement.ipynb
-```
-
-Exécutez-le de haut en bas (*Run → Run All Cells*, environ 5 minutes). Sans carte, mettez `CARTE = False` dans la cellule de réglages : les étapes de la carte affichent alors « étape ignorée » et ne produisent aucun résultat. Fermez le moniteur série de l’IDE Arduino avant de lancer la partie C : le port ne peut être ouvert que par un seul programme.
+Les deux parcours produisent les mêmes fichiers. Le notebook est recommandé pour une première fois ; les commandes servent ensuite à refaire une étape seule.
 
 ## 1. Quantifier le modèle
 
@@ -157,6 +153,115 @@ Comparez `feat_us` (calcul des caractéristiques) et `invoke_us` (exécution du 
 En cas d’échec du téléversement, fermez le moniteur et appuyez deux fois rapidement sur RESET. La LED orange pulse quand la carte attend un programme. Relancez `./scripts/upload.sh labs/03-embedded-inference/firmware/infer_nano` avec `REV=rev2` devant la commande si nécessaire. Relancez ensuite `uv run python -m tinyml2027.board replay` : la commande compare l’empreinte `# model_sha256` annoncée par la carte à `model_int8_sha256` dans `artifacts/motion/release_manifest.json`. Le nom `# model_version` ne suffit pas : deux modèles différents peuvent porter le même nom. L’[extension MLOps](../../advanced/edge-mlops/README.md) reprend cette vérification pour gérer plusieurs versions.
 
 Le rejeu et le direct ont été vérifiés sur la Nano originale. La validation de la Rev2 se limite à la compilation. Les [mesures sur carte](../../evidence/tp03/README.md), les [tailles compilées](../../evidence/compilation/README.md) et la [synthèse des essais](../../docs/VALIDATION.md) donnent les résultats de référence.
+
+## Parcours JupyterLab pas à pas
+
+Captures réelles : JupyterLab 4.6.6, macOS 15.6, Nano 33 BLE Sense originale, 3 décembre 2026. Vos nombres peuvent différer ; ce qui doit être identique est indiqué à chaque étape.
+
+### J1. Ouvrir le notebook
+
+**Pourquoi.** JupyterLab doit démarrer dans l’environnement du projet, sinon les modules `tinyml2027` et TensorFlow sont introuvables.
+
+1. Branchez la Nano avec un câble USB de données. Fermez le moniteur série de l’IDE Arduino s’il est ouvert.
+2. Ouvrez un terminal à la racine du dépôt : *Terminal* sous macOS, *Git Bash* sous Windows (pas PowerShell : le notebook appelle les scripts `bash` du dépôt), un terminal sous Linux.
+
+   ```sh
+   cd chemin/vers/TinyML2027
+   uv run jupyter lab labs/03-embedded-inference/notebooks/tp03-quantification-deploiement.ipynb
+   ```
+
+3. Le navigateur s’ouvre sur JupyterLab. S’il ne s’ouvre pas, copiez dans le navigateur l’adresse `http://localhost:8888/lab?token=…` affichée par le terminal. Laissez ce terminal ouvert pendant tout le TP : le fermer arrête JupyterLab.
+
+![Le notebook TP03 ouvert dans JupyterLab](../../docs/screenshots/tp03-jupyter-01-ouverture.png)
+
+**Contrôle.** À gauche, le dossier `03-embedded-inference/notebooks/` ; en haut à droite, le noyau `Python 3 (ipykernel)` ; en bas, `Idle`. Si le notebook affiche déjà des résultats, ce sont ceux de l’exécution de référence : ils seront remplacés par les vôtres.
+
+### J2. Régler puis tout exécuter
+
+1. Dans la cellule de l’étape 0, vérifiez les trois réglages :
+   - `DATA = None` : vos captures `data/` si elles existent, sinon le jeu publié ;
+   - `CARTE = True` avec la Nano, `False` sans carte ;
+   - `REV = "original"`, ou `"rev2"` pour une Nano 33 BLE Sense Rev2.
+2. Menu **Run → Run All Cells**. Si vous avez déjà exécuté des cellules à la main, choisissez plutôt **Run → Restart Kernel and Run All Cells…**, qui repart d’un noyau vide.
+
+![Menu Run de JupyterLab, commande Run All Cells](../../docs/screenshots/tp03-jupyter-02-run-all.png)
+
+Pendant l’exécution, une cellule en cours affiche `[*]` à sa gauche et la barre d’état indique `Busy`. Comptez environ 5 minutes. Ne fermez pas l’onglet.
+
+![Cellule de réglages exécutée](../../docs/screenshots/tp03-jupyter-03-reglages.png)
+
+**Contrôle.** La cellule affiche la racine du dépôt et le dossier de données. Si une cellule s’arrête avec une erreur rouge, les suivantes ne s’exécutent pas : lisez le message, corrigez, puis relancez **Run → Run Selected Cell and All Below** depuis la cellule fautive.
+
+### J3. Partie A : lire la quantification
+
+![Étapes 3 et 4 : échelle calculée à la main, puis par le convertisseur](../../docs/screenshots/tp03-jupyter-04-calibration.png)
+
+**À vérifier.** L’échelle `(max − min) / 255` calculée à la main sur les entrées de calibration est celle que choisit le convertisseur (ici 0.0187017, zéro −57). `tenseurs par canal : aucun` confirme la compatibilité avec Arduino_TensorFlowLite.
+
+![Étape 6 : l’inférence INT8 refaite avec des entiers](../../docs/screenshots/tp03-jupyter-05-int8-a-la-main.png)
+
+**À vérifier.** Les codes softmax calculés à la main égalent ceux de LiteRT, et la dernière ligne annonce `écart max 0 LSB` sur toutes les fenêtres de test. C’est le calcul que fera le Cortex-M4.
+
+![Étape 7 : FP32 et INT8 sur les mêmes fenêtres de test](../../docs/screenshots/tp03-jupyter-06-fp32-int8.png)
+
+**À vérifier.** Accuracy FP32 et INT8, part des fenêtres où les deux versions choisissent la même classe, et taille des deux fichiers. Les points du nuage doivent rester proches de la diagonale.
+
+### J4. Partie B : plusieurs réseaux
+
+L’étape 9 dure environ 90 s : une ligne s’affiche par réseau.
+
+![Étape 9 : sept réseaux en FP32 et INT8](../../docs/screenshots/tp03-jupyter-07-plusieurs-reseaux.png)
+
+**À vérifier.** La colonne `accord` reste proche de 1,000 pour tous les réseaux, `lsb_main_vs_litert` vaut 0, et `int8_vs_fp32` devient négatif à partir de 16 neurones cachés. Les fichiers `results/tp03/quant_study*.csv` et la figure sont écrits.
+
+### J5. Partie C : préparer le firmware
+
+![Étape 12 : en-têtes écrits et caractéristiques C++ comparées à Python](../../docs/screenshots/tp03-jupyter-08-entetes-cpp.png)
+
+**À vérifier.** `model_data.h contient le modèle converti dans ce notebook`, puis une erreur relative C++/Python très inférieure à 1e-4. Si la compilation C++ échoue, installez le compilateur indiqué par le message (étape 3).
+
+### J6. Compiler, téléverser et rejouer sur la carte
+
+![Étapes 13 et 14 : carte trouvée, compilation et téléversement](../../docs/screenshots/tp03-jupyter-09-carte-compilation.png)
+
+**À vérifier.** `carte trouvée sur …` avec votre port (`/dev/cu.usbmodem…` sous macOS, `COM…` sous Windows, `/dev/ttyACM…` sous Linux), puis la Flash et la RAM annoncées et `PORT=…` à la fin du téléversement. Sans carte détectée, la cellule affiche `ARRÊT` et la liste des ports : branchez la carte, relancez à partir de l’étape 13. Si le téléversement échoue, appuyez deux fois rapidement sur RESET (LED orange qui pulse) et réexécutez la cellule de l’étape 14 (**Shift + Entrée**).
+
+![Étape 15 : rejeu des fenêtres témoins sur la carte](../../docs/screenshots/tp03-jupyter-10-rejeu.png)
+
+**À vérifier, à l’identique.** `rejeu : 8/8 OK, statut OK`, `même modèle` et `REJEU ACCEPTÉ`. Avec `REJEU REFUSÉ`, les étapes suivantes ne lancent pas le direct : lisez la colonne qui indique `ECART` (voir l’étape 5 des commandes).
+
+### J7. Classer les trois gestes en direct
+
+**Run All Cells** enregistre seulement le geste choisi dans `GESTE` (par défaut `stationary`, carte posée sans y toucher). Pour les deux autres gestes :
+
+1. Cliquez dans la cellule de l’étape 16 et remplacez `GESTE = "stationary"` par `GESTE = "periodic"`.
+2. Appuyez sur **Shift + Entrée** et commencez aussitôt à faire glisser la carte le long du câble. Gardez le geste pendant les 20 s, jusqu’à l’affichage du résumé.
+3. Recommencez avec `GESTE = "impact"` en tapotant avec la force utilisée au TP01. **Ne frappez jamais la carte.**
+
+![Étape 16 : un essai en direct de 20 s](../../docs/screenshots/tp03-jupyter-11-direct.png)
+
+4. Sélectionnez la cellule de l’étape 17 et appuyez sur **Shift + Entrée** pour mettre à jour le bilan.
+
+![Étape 17 : bilan des trois gestes](../../docs/screenshots/tp03-jupyter-12-bilan.png)
+
+**À vérifier.** Une ligne par geste, avec le nombre de bonnes réponses, les fenêtres incertaines et les temps `feat_us` et `invoke_us`. Les scores dépendent de vos gestes : comparez la RMS de chaque fenêtre mal classée à celle des autres essais pour l’expliquer.
+
+### J8. Terminer
+
+1. Menu **File → Save Notebook** (ou **Cmd + S** / **Ctrl + S**) si vous voulez garder vos résultats dans le notebook.
+2. Menu **File → Shut Down**, puis fermez le terminal. Le port série est libéré pour l’IDE Arduino.
+3. Remettez les fichiers listés à l’étape 18 et les journaux de `results/tp03/`.
+
+### Dépannage JupyterLab
+
+| Symptôme | Cause et solution |
+| :-- | :-- |
+| `ModuleNotFoundError: tinyml2027` | JupyterLab n’a pas été lancé avec `uv run` : fermez-le et relancez la commande de l’étape J1 |
+| `racine du dépôt TinyML2027 introuvable` | Le notebook a été copié hors du dépôt : ouvrez celui de `labs/03-embedded-inference/notebooks/` |
+| `bash introuvable` (Windows) | Lancez JupyterLab depuis Git Bash, pas depuis PowerShell |
+| `impossible d’ouvrir … Le port est-il déjà ouvert` | Fermez le moniteur série de l’IDE Arduino ou un autre notebook, puis réexécutez la cellule |
+| `étape ignorée : pas de carte` | `CARTE = False` ou aucune carte détectée à l’étape 13 : ce n’est pas un résultat sur carte |
+| Le noyau reste `Busy` plus de 5 minutes | Menu **Kernel → Interrupt Kernel**, puis relancez depuis la cellule arrêtée |
 
 ## Questions et livrables
 
