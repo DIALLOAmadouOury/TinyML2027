@@ -110,7 +110,7 @@ def live_summary(df: pd.DataFrame, gesture: str | None) -> dict:
 def read_log(path: Path) -> tuple[pd.DataFrame, str | None]:
     """Un journal live enregistré : ses classifications et le geste noté en première ligne."""
     lines = Path(path).read_text(encoding="utf-8").splitlines()
-    m = re.search(r"geste=(\w+)", lines[0]) if lines else None
+    m = re.search(r"\b(?:geste|consigne)=(\w+)", lines[0]) if lines else None
     gesture = m.group(1) if m and m.group(1) in LABELS else None
     return parse_live(lines), gesture
 

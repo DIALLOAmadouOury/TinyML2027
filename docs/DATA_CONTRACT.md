@@ -95,4 +95,4 @@ Fixées avant l'essai sur la carte (TP03) :
 | codes int8 de sortie | 2 crans |
 | classe prédite | identique |
 
-Les sorties INT8 de LiteRT (ordinateur) et de TFLM (carte) peuvent différer de quelques crans : les golden vectors utilisent donc TFLM comme référence.
+Les sorties INT8 de LiteRT (ordinateur) et de TFLM (carte) peuvent différer de quelques crans : les golden vectors prennent les codes LiteRT sur ordinateur comme référence. Le rejeu compare les codes produits par TFLM à cette référence avec les tolérances du tableau.

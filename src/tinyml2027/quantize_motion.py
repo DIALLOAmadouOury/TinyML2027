@@ -231,13 +231,13 @@ def int8_layers(flat8: bytes) -> list[dict]:
 
 
 def int8_by_hand(flat8: bytes, xq) -> dict:
-    """Ce que calcule le microcontrôleur, écrit avec des entiers.
+    """Simulation NumPy de l’inférence quantifiée, avec remise à l’échelle flottante.
 
-    Pour chaque couche : acc = somme((xq - zx) * Wq) + bq en int32, remise à l'échelle par
+    Pour chaque couche : acc = somme((xq - zx) * Wq) + bq (int64 dans NumPy), remise à l'échelle par
     M = sx * sw / sy, ajout de zy, arrondi et saturation à [-128, 127]. Sur les couches
     cachées, la saturation basse à zy est la ReLU. La dernière étape dé-quantifie les codes
     de sortie, applique le softmax et quantifie avec l'échelle 1/256 et le zéro -128.
-    Renvoie les codes de chaque étage."""
+    Le softmax est flottant. Renvoie les codes de chaque étage."""
     L = int8_layers(flat8)
     q = np.asarray(xq, np.int64)
     out = {"xq": q.copy()}

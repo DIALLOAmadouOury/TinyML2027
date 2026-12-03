@@ -8,12 +8,12 @@ sont entraînés avec la recette du TP02, convertis en FP32 et en INT8, puis com
 Validation croisée « une session laissée de côté » sur les sessions d'ENTRAÎNEMENT :
 pour chaque pli, le prétraitement, l'entraînement et la calibration INT8 utilisent les autres
 sessions, et la comparaison FP32 / INT8 se fait sur la session laissée de côté.
-La session de test du TP02 n'est jamais lue : cette étude ne sert pas à choisir le modèle
-déployé, qui reste celui du TP02 (4-8-3).
+La session de test du TP02 est écartée avant la construction des plis.
+Le modèle déployé reste celui du TP02 (4-8-3).
 
 Pour chaque réseau et chaque pli : taille des deux fichiers, accuracy FP32 et INT8, accord
-des classes, plus grand écart de score, et écart en crans (LSB) entre l'inférence entière
-recalculée à la main et l'interpréteur LiteRT.
+des classes, plus grand écart de score, et écart en crans (LSB) entre la simulation NumPy
+de l'inférence quantifiée et l'interpréteur LiteRT.
 
 Sorties : results/tp03/quant_study.csv (un pli par ligne), quant_study_summary.csv
 (un réseau par ligne) et results/tp03/figures/quant_study.png.
@@ -140,7 +140,7 @@ def plot(summary: pd.DataFrame, out_dir: Path | None = OUT / "figures", show: bo
     for a in ax:
         a.set_xticks(x, summary.modele, rotation=25, ha="right", fontsize=8)
         a.legend(fontsize=8, loc="lower right")
-    fig.suptitle("MESURE — 7 réseaux, validation croisée sur les sessions d'entraînement (test jamais lu)", fontsize=10)
+    fig.suptitle("MESURE — 7 réseaux, validation croisée sur les sessions d'entraînement (test exclu des plis)", fontsize=10)
     fig.tight_layout()
     if out_dir is not None:
         Path(out_dir).mkdir(parents=True, exist_ok=True)
@@ -166,8 +166,8 @@ def main(argv=None) -> int:
     summary.to_csv(args.out / "quant_study_summary.csv", index=False, float_format="%.6g")
     plot(summary, args.out / "figures")
     print(f"{len(summary)} réseaux x {study.validation.nunique()} plis en {time.time() - t0:.0f} s ; "
-          f"session {args.test_session} jamais lue")
-    print(f"accord FP32/INT8 minimal {summary.accord.min():.3f} ; écart max entre l'inférence entière à la main "
+          f"session {args.test_session} exclue des plis")
+    print(f"accord FP32/INT8 minimal {summary.accord.min():.3f} ; écart max entre la simulation NumPy "
           f"et LiteRT : {summary.lsb_main_vs_litert.max()} LSB")
     print(f"résultats : {args.out / 'quant_study_summary.csv'}")
     return 0
