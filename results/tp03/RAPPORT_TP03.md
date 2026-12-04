@@ -2,11 +2,11 @@
 
 ## 1. Objectif et matériel
 
-Le but de ce TP est de reprendre le réseau entraîné au TP02, de le convertir en INT8 et de vérifier son fonctionnement sur la Nano 33 BLE Sense originale (LSM9DS1). J'ai utilisé mes propres acquisitions du TP01, sous Windows, avec le notebook du cours.
+Dans ce TP, j'ai repris le modèle du TP02 pour le convertir en INT8 et le tester sur ma carte Arduino Nano 33 BLE Sense (version originale, LSM9DS1). J'ai travaillé sous Windows dans JupyterLab avec mes données du TP01.
 
 Le réseau 4-8-3 possède 67 paramètres (56 poids et 11 biais). Les quatre entrées sont la RMS, le facteur de crête, la fréquence dominante et la puissance spectrale de bande (0,5–10 Hz). La RMS et la puissance passent par un logarithme avant standardisation. Le modèle final reste celui du TP02.
 
-Les sessions s01 à s04 fournissent 204 fenêtres pour l'entraînement et la calibration. Les 51 fenêtres de s05 restent réservées au test.
+J'ai gardé la même séparation qu'au TP02 : 204 fenêtres de s01 à s04 pour l'entraînement et la calibration, et 51 fenêtres de s05 pour le test.
 
 ## 2. Quantification (partie A)
 
@@ -16,7 +16,7 @@ Cette figure est l'exemple illustratif du notebook, pas la calibration de mon mo
 
 Le codage affine utilise q = clip(round(x/s + z), -128, 127) et le décodage x̂ = (q − z)s. Les poids INT8 occupent un octet chacun, mais les biais restent en INT32.
 
-Pour la calibration, les extrêmes des entrées standardisées sont -1,6661 et 2,9516. Le calcul de l'échelle (max − min)/255 donne 0,0181083 et le point zéro vaut -36. Le convertisseur retrouve ces valeurs.
+Pour la calibration, j'obtiens un minimum de -1,6661 et un maximum de 2,9516. En calculant (max − min)/255, je retrouve une échelle de 0,0181083 et un point zéro de -36, comme dans le résultat du convertisseur.
 
 | Tenseur | Type | Forme | Échelle | Point zéro |
 |---|---|---|---:|---:|
@@ -31,7 +31,7 @@ Dans l'exemple à deux entrées du notebook, les produits FP32 valent 0,125 et 0
 
 Sur le réseau réel, la fenêtre s05_stationary_t01@1280 donne les entrées [-105, -82, -103, -100]. Les codes après ReLU sont [-124, -128, -116, -128, -128, -44, -86, -39]. Les logits sont [30, 8, 26] et les codes Softmax [74, -128, -74], soit les scores 0,7890625, 0 et 0,2109375. La classe prédite est stationary.
 
-La simulation NumPy et LiteRT donnent exactement les mêmes 153 codes de sortie sur les 51 fenêtres du test (0 LSB d'écart). La simulation utilise des entiers élargis et des opérations flottantes pour la remise à l'échelle et le Softmax ; ce contrôle n'est pas encore un test du firmware.
+J'ai comparé les sorties de la simulation NumPy avec celles de LiteRT sur les 51 fenêtres. Les 153 codes sont identiques (0 LSB d'écart). La simulation utilise encore des entiers élargis et des calculs flottants pour la remise à l'échelle et le Softmax. Il reste donc à vérifier le calcul sur la carte.
 
 ## 4. Impact de la conversion (partie C)
 
@@ -42,17 +42,17 @@ La simulation NumPy et LiteRT donnent exactement les mêmes 153 codes de sortie 
 | Paramètres seuls (octets) | 268 | 100 |
 | Fichier TFLite (octets) | 2040 | 2176 |
 
-L'accord des classes est de 100 %. L'écart maximal entre les scores est de 0,0408 (10,4 crans de 1/256). Il ne change aucune classe sur ce test.
+J'obtiens 51 bonnes prédictions dans les deux cas. Les scores ne sont pas exactement les mêmes : l'écart maximal est de 0,0408 (10,4 crans de 1/256), mais aucune classe ne change.
 
 ![Comparaison des scores FP32 et INT8](figures/fp32_int8_scores.png)
 
-Les paramètres occupent 168 octets de moins (-62,7 %), mais le fichier complet augmente de 136 octets (+6,7 %). Pour ce petit réseau, les autres contributions du FlatBuffer compensent l'économie sur les poids. Leur détail n'a pas été mesuré.
+Je constate que le fichier INT8 est un peu plus gros que le FP32 (+136 octets, soit 6,7 %), alors que les paramètres seuls prennent 168 octets de moins (-62,7 %). Le réseau est petit et les informations supplémentaires du fichier compensent le gain sur les poids. Je n'ai pas mesuré la taille de chaque élément du FlatBuffer.
 
 Sur les 204 composantes du test, le code minimal est -105 et le maximal 83. Aucun code n'atteint -128 ou 127 : il n'y a pas d'écrêtage observé sur s05. Le tableau C3 est donc vide.
 
 ### Étude de sept architectures
 
-La validation croisée utilise uniquement s01 à s04. Chaque pli entraîne et calibre sur trois sessions et valide sur la quatrième (51 fenêtres). Cette étude ne remplace pas le modèle principal.
+J'ai testé sept architectures sur les sessions s01 à s04. À chaque pli, trois sessions servent à l'entraînement et à la calibration, et la quatrième à la validation (51 fenêtres). Je garde le réseau 4-8-3 pour la carte.
 
 ![Étude de quantification des sept réseaux](figures/quant_study.png)
 
@@ -68,7 +68,7 @@ La validation croisée utilise uniquement s01 à s04. Chaque pli entraîne et ca
 
 Valeurs issues de quant_study_summary.csv, arrondies pour la lecture.
 
-Les 28 couples ont été évalués. L'accord minimal moyen par réseau vaut 0,995 et la perte maximale moyenne d'accuracy est de 0,005. La simulation et LiteRT restent à 0 LSB d'écart.
+Sur les 28 comparaisons FP32/INT8, l'accord moyen le plus faible pour un réseau est de 0,995 et la plus grande baisse moyenne d'accuracy est de 0,005. Je retrouve aussi 0 LSB d'écart entre NumPy et LiteRT.
 
 Pour le réseau 4-64-3, le fichier passe de 3856 à 2808 octets (-27,18 %).
 
@@ -83,7 +83,7 @@ Une décision change sur s02, soit une erreur supplémentaire sur les 204 fenêt
 
 ## 5. Préparation du firmware (partie D)
 
-Les six fenêtres réelles recalculées depuis les fichiers bruts correspondent à features.csv. Deux témoins synthétiques sont ajoutés : un signal constant et un sinus à 2 Hz. Les huit sont correctement classés par LiteRT.
+J'ai recalculé les caractéristiques de six fenêtres à partir de mes fichiers bruts et retrouvé les valeurs de features.csv. Avec les deux signaux synthétiques du notebook (constante et sinus à 2 Hz), j'obtiens huit témoins. LiteRT les classe tous correctement.
 
 ![Première fenêtre témoin](figures/golden_stationary.png)
 
@@ -105,7 +105,7 @@ Le test automatique a donné : `1 passed in 3.32s`. Voir [la sortie du test](tes
 
 Carte : Nano 33 BLE Sense originale, LSM9DS1, port COM4. Firmware infer_nano 0.1.0, plateforme arduino:mbed_nano 4.6.0, Arduino_TensorFlowLite 2.4.0-ALPHA et Arduino_LSM9DS1 1.1.1.
 
-La première compilation a échoué avec un accès refusé à arm-none-eabi-gcc.exe. Une compilation suivante a réussi, puis le téléversement a abouti. La cause exacte du refus initial n'a pas été identifiée.
+Au moment de compiler, j'ai eu une erreur « Access is denied » sur arm-none-eabi-gcc.exe. J'ai ensuite réussi à compiler et à téléverser le programme sur COM4. Je n'ai pas trouvé la cause exacte de la première erreur.
 
 | Ressource | Utilisée | Disponible au total |
 |---|---:|---:|
@@ -126,7 +126,7 @@ La SRAM statique inclut l'arena réservée. Les 788 octets ne représentent pas 
 | synthetique_constante | stationary | 0 / 0 LSB | 173 | 108 |
 | synthetique_sinus_2hz | periodic | 0 / 0 LSB | 640 | 99 |
 
-Les caractéristiques sont conformes pour les huit témoins. Le rejeu donne 8/8 OK et la carte annonce la même empreinte que le manifeste. La préparation et l'inférence prennent ensemble entre 281 et 773 µs sur ces témoins. Le rejeu vérifie la chaîne de calcul sur des signaux connus, pas l'acquisition en temps réel.
+J'ai obtenu 8/8 OK lors du rejeu. Les caractéristiques sont conformes et le SHA-256 affiché par la carte correspond au manifeste. Les deux calculs prennent ensemble entre 281 et 773 µs. À cette étape, je vérifie le calcul embarqué avec des signaux connus, avant de tester de nouveaux gestes.
 
 ## 7. Essais en direct (partie F)
 
@@ -148,9 +148,9 @@ Matrice de confusion (lignes : geste demandé ; colonnes : classe prédite) :
 | periodic | 0 | 16 | 1 |
 | impact | 0 | 3 | 14 |
 
-L'accuracy globale est 47/51 = 92,16 %. Le macro-F1 est de 92,13 %. Pour periodic, la première fenêtre est classée impact avec un facteur de crête de 8,84 ; un démarrage brusque pourrait l'expliquer. Pour impact, les fenêtres 0, 1 et 11 sont classées periodic. Les variations du geste pourraient expliquer ces confusions, sans que les données disponibles permettent de confirmer la cause.
+Au total, j'ai 47 bonnes prédictions sur 51, soit 92,16 % d'accuracy et 92,13 % de macro-F1. Pour le glissement, seule la première fenêtre est mal classée. Son facteur de crête est de 8,84 : il est possible que le mouvement de départ ait été trop brusque. Pour les tapotements, j'ai eu trois mauvaises prédictions (fenêtres 0, 1 et 11), toutes classées periodic. La manière de tapoter pourrait expliquer ces erreurs, mais je ne peux pas le confirmer avec ces mesures seules.
 
-Aucune des quatre erreurs ne déclenche l'indication d'incertitude. Le seuil de 0,6 n'est donc pas un détecteur fiable d'erreur ou de geste inconnu. Le geste hors entraînement demandé dans la question F2 n'a pas fait l'objet d'un essai documenté à ce stade.
+Je remarque aussi que la carte n'a signalé aucune prédiction incertaine, même pour les quatre erreurs. Le seuil de 0,6 ne suffit donc pas à repérer toutes les erreurs. Je n'ai pas encore documenté l'essai sur un geste inconnu demandé en F2.
 
 À la fréquence mesurée de 117,6 Hz, une fenêtre de 256 échantillons dure nominalement 2,177 s et le pas de 128 vaut 1,088 s. Le recouvrement est de 50 %. L'addition des maxima de préparation (662 µs) et d'inférence (151 µs) donne une borne de 813 µs, soit environ 0,075 % du pas de décision. Elle exclut l'acquisition et la transmission série. Aucun benchmark FP32 sur la carte n'a été réalisé.
 
@@ -201,9 +201,9 @@ Livrables à associer au rapport :
 
 ## 10. Conclusion
 
-Le réseau du TP02 a pu être converti puis déployé sans changement de classe sur s05. Le rejeu sur la Nano donne les mêmes codes INT8 que LiteRT sur les huit témoins. En direct, le modèle reconnaît 47 fenêtres sur 51 ; les erreurs concernent surtout les tapotements. Le temps de calcul reste faible par rapport au pas de décision.
+J'ai réussi à convertir le modèle du TP02 et à le faire fonctionner sur ma Nano. Sur s05, je retrouve les mêmes classes en FP32 et en INT8. Le rejeu des huit témoins fonctionne aussi sans écart sur les codes INT8. En direct, j'obtiens 47/51 : les tapotements sont le geste le plus difficile à reconnaître. Le calcul est suffisamment rapide par rapport au délai entre deux prédictions.
 
-L'essai porte sur une seule carte, trois séquences de gestes et des fenêtres qui se recouvrent. Il ne suffit pas à démontrer la généralisation à d'autres personnes, surfaces ou gestes. Pour améliorer le modèle, je commencerais par collecter plusieurs nouvelles sessions de tapotements et de glissements, avec des intensités différentes, puis je les évaluerais séparément.
+Ces résultats restent limités à ma carte et aux trois essais retenus. Les fenêtres se recouvrent, donc les 51 décisions ne sont pas 51 expériences indépendantes. Pour améliorer le modèle, une piste serait de refaire des acquisitions de tapotements et de glissements avec différentes intensités, puis de tester sur de nouvelles sessions.
 
 ## Annexe — Sorties détaillées du notebook
 
@@ -375,4 +375,4 @@ Toutes les fenêtres ont incertain=False. Scores dans l'ordre stationary, period
 |model_params.h|698|
 |golden.h|40272|
 
-Les résultats complets des 28 plis sont dans [quant_study.csv](quant_study.csv). Les tableaux de cette annexe reprennent les sorties communiquées, et ne remplacent pas les journaux bruts.
+Les résultats complets des 28 comparaisons sont dans [quant_study.csv](quant_study.csv). Les tableaux de cette annexe reprennent les sorties communiquées, et ne remplacent pas les journaux bruts.
