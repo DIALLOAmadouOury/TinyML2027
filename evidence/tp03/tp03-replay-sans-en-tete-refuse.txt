@@ -1,5 +1,0 @@
-# hote_utc=2026-12-03T18:57:04+00:00
-ante,0.0000000,0.00000,0.0000,0.000000000,OK,0lsb,0lsb,stationary,stationary,173,92,OK
-synthetique_sinus_2hz,0.0709667,1.50018,1.8169,0.004999634,OK,0lsb,0lsb,periodic,periodic,645,126,OK
-REPLAY RESUME n=8 ok=8 feat_us_max=668 invoke_us_max=135
-REPLAY STATUT OK

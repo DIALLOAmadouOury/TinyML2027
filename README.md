@@ -1,27 +1,10 @@
-# TinyML — TP01, TP02 et TP03
+# TinyML2027 — Rendu
 
-Mes comptes rendus et résultats des trois travaux pratiques réalisés avec une Arduino Nano 33 BLE Sense originale (LSM9DS1), sous Windows.
+- [TP01 — Acquisition des données](TP01/RAPPORT_TP01.md)
+- [TP02 — Entraînement du modèle](TP02/RAPPORT_TP02.md)
+- [TP03 — Quantification et déploiement](TP03/RAPPORT_TP03.md)
+- [Projet final](Projet/README.md) — à compléter.
 
-| TP | Compte rendu | Résultats |
-|---|---|---|
-| TP01 — Acquisition et caractéristiques | [Rapport](results/tp01/RAPPORT_TP01.md) | [Fichiers et figures](results/tp01/) |
-| TP02 — Entraînement et évaluation | [Rapport](results/tp02/RAPPORT_TP02.md) | [Fichiers et figures](results/tp02/) |
-| TP03 — Quantification et déploiement | [Rapport](results/tp03/RAPPORT_TP03.md) | [Fichiers et figures](results/tp03/) |
+Les trois TP ont été réalisés sur Arduino Nano 33 BLE Sense originale (LSM9DS1), sous Windows. Ce dépôt présente les livrables ; le [projet complet avant réorganisation](https://github.com/DIALLOAmadouOury/TinyML2027/tree/f6caa58e2df1d69cad19a269f9445a8f4af56b6b) conserve les outils et chemins d'origine. Les données brutes personnelles et les artefacts locaux restent sur le poste de travail.
 
-## Résultats principaux
-
-- TP01 : 15 acquisitions personnelles, 255 fenêtres valides.
-- TP02 : réseau 4-8-3, 51/51 prédictions correctes sur s05.
-- TP03 : 51/51 sur s05 en INT8, rejeu 8/8 sur la carte, 47/51 en direct.
-
-## Organisation
-
-- `labs/` : consignes, notebooks et firmwares des trois TP.
-- `results/` : rapports, tableaux, figures et journaux personnels.
-- `src/`, `scripts/`, `tests/`, `config/` : code et outils nécessaires.
-- `datasets/`, `docs/`, `evidence/` : données et références du cours.
-- Le support Arduino est conservé pour l'installation et l'identification de la carte.
-
-Les données brutes personnelles et les artefacts locaux ne sont pas publiés par défaut. Les données de référence du cours restent disponibles pour reproduire le parcours sans carte.
-
-Ce dépôt est un fork du [cours TinyML2027](https://github.com/wld-code/TinyML2027). Les ressources complémentaires du cours sont accessibles dans le dépôt original et dans la branche [sauvegarde-projet-complet](../../tree/sauvegarde-projet-complet). Les licences et l'historique Git sont conservés.
+Cours d'origine : [wld-code/TinyML2027](https://github.com/wld-code/TinyML2027). Licences et historique conservés.

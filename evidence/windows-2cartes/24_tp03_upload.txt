@@ -1,8 +1,0 @@
-$ ./scripts/upload.sh labs/03-embedded-inference/firmware/infer_nano COM14
-New upload port: COM14 (serial)
-PORT=COM14
-EXIT=0
-$ ./scripts/upload.sh labs/03-embedded-inference/firmware/infer_nano COM16
-New upload port: COM16 (serial)
-PORT=COM16
-EXIT=0

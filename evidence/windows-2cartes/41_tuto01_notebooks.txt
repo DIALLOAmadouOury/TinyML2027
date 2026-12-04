@@ -1,8 +1,0 @@
-$ uv run pytest --nbmake tutorials/01-python-jupyter -q
-....                                                                     [100%]
-
-Learn more about nbmake at https://github.com/treebeardtech/nbmake
-
-4 passed in 13.02s
-EXIT=0 (17 s)
-

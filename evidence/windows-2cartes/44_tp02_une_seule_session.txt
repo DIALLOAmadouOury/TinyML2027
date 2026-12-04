@@ -1,3 +1,0 @@
-$ uv run python -m tinyml2027.train_motion --features <w01 seule> --test-session w01 --out <scratch>
-il faut une session de test et au moins 2 sessions d'entraînement
-EXIT=1
