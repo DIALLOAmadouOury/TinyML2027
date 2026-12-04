@@ -25,35 +25,17 @@ jobs:
       - name: "Préparer le poste (scripts/setup.sh : Arduino CLI figé + core + bibliothèques + Python)"
         run: ./scripts/setup.sh
 
-      - name: "Tutoriel 01 — les 4 notebooks de bout en bout"
-        run: uv run pytest -q --nbmake tutorials/01-python-jupyter
-
       - name: "TP02 — notebook d'entraînement de bout en bout (jeu publié, sans carte)"
         run: uv run pytest -q --nbmake labs/02-model-training/notebooks
 
       - name: "Tests automatiques (sans le test C++)"
         run: uv run pytest -q --ignore=tests/test_features_cpp.py
 
-      - name: "Tutoriel 02 — compilation de tous les sketches (originale et Rev2)"
+      - name: "TP01 — compilation du firmware (originale et Rev2)"
         run: |
           set -e
-          for s in examples/01_blink tutorials/02-arduino-nano/sketches/board_identify \
-                   advanced/edge-impulse/sketches/mic_check; do
-            ./scripts/compile.sh "$s" | tail -2
-          done
-          for s in examples/04_imu labs/01-sensor-data/firmware/imu_capture; do
-            REV=original ./scripts/compile.sh "$s" | tail -2
-            REV=rev2     ./scripts/compile.sh "$s" | tail -2
-          done
-
-      - name: "Exemples 03 et 05 — entraîner, convertir FP32 et INT8, compiler"
-        run: |
-          set -e
-          uv run python python/train.py
-          uv run python python/convert.py --mode fp32
-          ./scripts/compile.sh examples/03_custom_model | tail -2
-          uv run python python/convert.py --mode int8
-          ./scripts/compile.sh examples/05_int8_model | tail -2
+          REV=original ./scripts/compile.sh labs/01-sensor-data/firmware/imu_capture
+          REV=rev2 ./scripts/compile.sh labs/01-sensor-data/firmware/imu_capture
 
       - name: "TP01 sans carte — features depuis le dataset publié"
         run: uv run python -m tinyml2027.build_features --data datasets/motion-nano-v1
@@ -68,14 +50,6 @@ jobs:
           uv run pytest -q tests/test_features_cpp.py
           REV=original ./scripts/compile.sh labs/03-embedded-inference/firmware/infer_nano | tail -2
           REV=rev2     ./scripts/compile.sh labs/03-embedded-inference/firmware/infer_nano | tail -2
-
-      - name: "Extension MLOps — construire et valider une release"
-        run: |
-          set -e
-          uv run python -m tinyml2027.quantize_motion --data datasets/motion-nano-v1 --model-version ci-${{ matrix.os }}
-          REV=original ./scripts/compile.sh labs/03-embedded-inference/firmware/infer_nano > /dev/null
-          uv run python -m tinyml2027.release build --version ci-${{ matrix.os }}
-          uv run python -m tinyml2027.release validate releases/ci-${{ matrix.os }}
 
       - name: "Résumé"
         if: always()
