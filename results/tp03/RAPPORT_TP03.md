@@ -56,15 +56,17 @@ La validation croisée utilise uniquement s01 à s04. Chaque pli entraîne et ca
 
 ![Étude de quantification des sept réseaux](figures/quant_study.png)
 
-| Réseau | Paramètres | Variation de taille INT8 (arrondie) |
-|---|---:|---:|
-| 4-3 | 15 | +12 % |
-| 4-4-3 | 35 | +11 % |
-| 4-8-3 | 67 | +7 % |
-| 4-16-3 | 131 | -2 % |
-| 4-32-3 | 259 | -13 % |
-| 4-64-3 | 515 | -27 % |
-| 4-16-16-3 | 403 | -18 % |
+| Réseau | Paramètres | FP32 (o) | INT8 (o) | Variation | Accuracy FP32 | Accuracy INT8 | Accord |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 4-3 | 15 | 1360 | 1520 | +11,76 % | 96,57 % | 96,57 % | 100 % |
+| 4-4-3 | 35 | 1904 | 2120 | +11,34 % | 95,10 % | 95,10 % | 100 % |
+| 4-8-3 | 67 | 2040 | 2176 | +6,67 % | 97,06 % | 97,06 % | 100 % |
+| 4-16-3 | 131 | 2316 | 2272 | -1,90 % | 96,57 % | 96,57 % | 100 % |
+| 4-32-3 | 259 | 2832 | 2456 | -13,28 % | 96,57 % | 96,57 % | 100 % |
+| 4-64-3 | 515 | 3856 | 2808 | -27,18 % | 97,06 % | 96,57 % | 99,51 % |
+| 4-16-16-3 | 403 | 3868 | 3160 | -18,30 % | 95,59 % | 95,59 % | 100 % |
+
+Valeurs issues de quant_study_summary.csv, arrondies pour la lecture.
 
 Les 28 couples ont été évalués. L'accord minimal moyen par réseau vaut 0,995 et la perte maximale moyenne d'accuracy est de 0,005. La simulation et LiteRT restent à 0 LSB d'écart.
 
@@ -97,7 +99,7 @@ Le calcul C++ sur ordinateur est ensuite comparé à Python :
 | Écart de fréquence dominante (arrondi) | 0,0000 Hz | 1 case spectrale |
 | Fenêtre constante | Caractéristiques nulles | Règle spécifique |
 
-Le test automatique a donné : `1 passed in 3.32s`.
+Le test automatique a donné : `1 passed in 3.32s`. Voir [la sortie du test](test_cpp.txt).
 
 ## 6. Déploiement et rejeu (partie E)
 
@@ -373,4 +375,4 @@ Toutes les fenêtres ont incertain=False. Scores dans l'ordre stationary, period
 |model_params.h|698|
 |golden.h|40272|
 
-Les résultats complets des 28 plis sont dans le CSV local, qui reste à joindre. Les tableaux de cette annexe reprennent les sorties communiquées, et ne remplacent pas les journaux bruts.
+Les résultats complets des 28 plis sont dans [quant_study.csv](quant_study.csv). Les tableaux de cette annexe reprennent les sorties communiquées, et ne remplacent pas les journaux bruts.
