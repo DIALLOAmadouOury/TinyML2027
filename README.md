@@ -1,49 +1,27 @@
-# TinyML 2027
+# TinyML — TP01, TP02 et TP03
 
-Cours de TinyML sur Arduino Nano 33 BLE Sense. Nous enregistrons trois gestes avec l’accéléromètre, entraînons un modèle à reconnaître leurs signatures et exécutons ce modèle sur le microcontrôleur.
+Mes comptes rendus et résultats des trois travaux pratiques réalisés avec une Arduino Nano 33 BLE Sense originale (LSM9DS1), sous Windows.
 
-![Du signal à l’inférence embarquée](docs/figures/parcours.png)
-
-## Matériel et installation
-
-- Une **Arduino Nano 33 BLE Sense** originale (ABX00031) ou Rev2 (ABX00069). Choisissez bien un modèle **Sense**, équipé des capteurs utilisés en TP.
-- Un câble micro-USB de données et un ordinateur sous macOS, Linux ou Windows.
-- Git, uv et environ 3 Go d’espace libre. Sous Windows, lancez les commandes depuis Git Bash.
-
-Suivez le [guide d’installation](docs/INSTALLATION.md) pour préparer les outils de votre système et récupérer le dépôt.
-
-```sh
-git clone https://github.com/wld-code/TinyML2027.git
-cd TinyML2027
-./scripts/setup.sh          # installe tout dans le dossier du projet (≈ 3 Go, 4 Go sous Windows)
-uv run pytest -q            # vérifie l'installation
-```
-
-Les versions du Python et de la chaîne Arduino sont fixées dans [uv.lock](uv.lock) et [config/versions.lock](config/versions.lock). Après installation, les trois TP se font hors ligne.
-
-## Parcours
-
-| Support | Durée | Travail |
+| TP | Compte rendu | Résultats |
 |---|---|---|
-| [Tutoriel 01 — Python et Jupyter](tutorials/01-python-jupyter/README.md) | 2 h | Ouvrir les notebooks, manipuler un signal et contrôler un CSV. |
-| [Tutoriel 02 — Prise en main de la Nano](tutorials/02-arduino-nano/README.md) | 30 à 45 min | Téléverser un programme, identifier la révision et lire les capteurs de mouvement. |
-| [TP01 — Du capteur au jeu de données](labs/01-sensor-data/README.md) | 4 h | Enregistrer les gestes, contrôler les mesures et résumer les fenêtres de signal. |
-| [TP02 — Entraînement et évaluation du modèle](labs/02-model-training/README.md) | 4 h | Comparer trois modèles et les évaluer sur une session réservée. |
-| [TP03 — Quantification et inférence sur la Nano](labs/03-embedded-inference/README.md) | 4 h | Convertir en INT8, vérifier le rejeu des fenêtres témoins et tester en direct. |
+| TP01 — Acquisition et caractéristiques | [Rapport](results/tp01/RAPPORT_TP01.md) | [Fichiers et figures](results/tp01/) |
+| TP02 — Entraînement et évaluation | [Rapport](results/tp02/RAPPORT_TP02.md) | [Fichiers et figures](results/tp02/) |
+| TP03 — Quantification et déploiement | [Rapport](results/tp03/RAPPORT_TP03.md) | [Fichiers et figures](results/tp03/) |
 
-Les [exemples Arduino](examples/) permettent de s’exercer entre les tutoriels et les TP. Sans carte, utilisez les [enregistrements publiés](datasets/motion-nano-v1/README.md) pour l’analyse du TP01, le TP02 et les étapes sur ordinateur du TP03.
+## Résultats principaux
 
-## Extensions
+- TP01 : 15 acquisitions personnelles, 255 fenêtres valides.
+- TP02 : réseau 4-8-3, 51/51 prédictions correctes sur s05.
+- TP03 : 51/51 sur s05 en INT8, rejeu 8/8 sur la carte, 47/51 en direct.
 
-- [Edge Impulse](advanced/edge-impulse/README.md) — reconnaître deux mots à partir du microphone (2 à 3 h, compte et connexion Internet).
-- [Edge MLOps](advanced/edge-mlops/README.md) — préparer une version, vérifier son exécution et restaurer une version confirmée (2 à 3 h).
-- [Edge MLOps avec Edge Impulse](advanced/edge-impulse-mlops/README.md) — évaluer deux modèles de commandes vocales, contrôler leur promotion et restaurer une version par USB (3 à 4 h, Nano 33 BLE Sense originale et compte Edge Impulse).
-- [Nano et ESP32-S3](advanced/distributed-tinyml-esp32s3/README.md) — compilation expérimentale d’un exemple TensorFlow Lite Micro.
+## Organisation
 
-## Références et validation
+- `labs/` : consignes, notebooks et firmwares des trois TP.
+- `results/` : rapports, tableaux, figures et journaux personnels.
+- `src/`, `scripts/`, `tests/`, `config/` : code et outils nécessaires.
+- `datasets/`, `docs/`, `evidence/` : données et références du cours.
+- Le support Arduino est conservé pour l'installation et l'identification de la carte.
 
-Le [contrat de données](docs/DATA_CONTRACT.md) décrit le calcul des caractéristiques, le prétraitement et les tolérances appliquées au rejeu. Le [rapport de validation](docs/VALIDATION.md) distingue les tests sur ordinateur, les compilations et les essais sur la Nano originale. Les journaux détaillés sont dans [evidence/](evidence/).
+Les données brutes personnelles et les artefacts locaux ne sont pas publiés par défaut. Les données de référence du cours restent disponibles pour reproduire le parcours sans carte.
 
-Pour signaler un problème dans les *issues* GitHub, indiquez le système, la révision de la carte, la commande lancée et le résultat observé.
-
-Code sous licence [MIT](LICENSE). Supports sous licence [CC BY 4.0](LICENSE-docs.md). Les photos et composants tiers conservent leurs licences respectives. Les [crédits des photos](docs/photos/CREDITS.md) et les [références du cours](docs/REFERENCES.md) précisent les sources, notamment TinyML-for-motor. Cours adapté par Walid Abdaoui.
+Ce dépôt est un fork du [cours TinyML2027](https://github.com/wld-code/TinyML2027). Les ressources complémentaires du cours sont accessibles dans le dépôt original et dans la branche [sauvegarde-projet-complet](../../tree/sauvegarde-projet-complet). Les licences et l'historique Git sont conservés.
