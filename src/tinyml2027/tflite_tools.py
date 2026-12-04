@@ -55,17 +55,25 @@ def quiet():
     if os.environ.get("TINYML_VERBOSE"):
         yield
         return
+    import io
+    import logging
+    tf_log = logging.getLogger("tensorflow")      # son gestionnaire garde le stderr d'origine
+    level = tf_log.level
+    tf_log.setLevel(logging.ERROR)
     sys.stdout.flush(); sys.stderr.flush()
     saved = os.dup(1), os.dup(2)
     null = os.open(os.devnull, os.O_WRONLY)
     try:
         os.dup2(null, 1); os.dup2(null, 2)
-        yield
+        # Messages émis côté Python aussi : dans Jupyter, sys.stdout n'est pas le descripteur 1.
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            yield
     finally:
         sys.stdout.flush(); sys.stderr.flush()
         os.dup2(saved[0], 1); os.dup2(saved[1], 2)
         for fd in (*saved, null):
             os.close(fd)
+        tf_log.setLevel(level)
 
 
 def _interpreter(model_bytes: bytes):

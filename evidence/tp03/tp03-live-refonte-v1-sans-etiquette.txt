@@ -1,0 +1,7 @@
+# hote_utc=2026-12-03T23:53:13+00:00 geste=None secondes=6
+LIVE debut (premiere classification apres 256 mesures, ~2,2 s)
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0012 crest=7.55 dom=4.97Hz fs=115.6 feat_us=643 invoke_us=100
+LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0009 crest=4.67 dom=6.30Hz fs=115.2 feat_us=644 invoke_us=126
+LIVE stationary stationary=1.00 periodic=0.00 impact=0.00 | rms=0.0008 crest=3.63 dom=4.50Hz fs=115.2 feat_us=643 invoke_us=92
+LIVE stationary stationary=0.95 periodic=0.00 impact=0.05 | rms=0.0010 crest=5.21 dom=4.05Hz fs=115.2 feat_us=631 invoke_us=109
+LIVE fin

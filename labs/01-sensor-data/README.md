@@ -132,6 +132,43 @@ uv run python -m tinyml2027.build_features --data datasets/motion-nano-v1
 
 L’essai de référence a produit 255 fenêtres valides sur 255, à partir de cinq sessions sur la carte originale. La validation de la Rev2 se limite à la compilation. Sa cadence reste à mesurer sur carte. Les [résultats de référence](../../evidence/tp01/) et le [rapport de validation](../../docs/VALIDATION.md) documentent les essais. Le module `tinyml2027.simulate` sert aux tests automatiques et marque ses données `source=simulated`.
 
+## 7. Tracer vos signaux et vos caractéristiques
+
+Le script `tinyml2027.plot_tp01` permet de vérifier vos propres captures. Les figures précédentes ont été tracées à partir des données de référence.
+
+Pour tracer un enregistrement, donnez son identifiant, de la forme `session_geste_tessai` :
+
+```sh
+uv run python -m tinyml2027.plot_tp01 signal s01_periodic_t01
+```
+
+La figure montre les trois axes en fonction du temps, puis une bande indiquant les fenêtres de 256 mesures : vertes si elles sont valides, rouges si elles contiennent une lacune ou une rupture de séquence. En dessous, les quatre caractéristiques sont calculées sur l’axe x, avec un point au centre de chaque fenêtre. La courbe s’interrompt sur les fenêtres invalides : aucune valeur n’y est inventée. Le titre indique l’origine des données (`MESURE` pour la carte, `SIMULATION` pour des données simulées), la cadence mesurée et le verdict du contrôle qualité. Vous pouvez aussi passer le chemin d’un CSV, par exemple `data/rejected/...`, pour comprendre pourquoi un essai a été refusé.
+
+Après l’étape 6, tracez la table de caractéristiques :
+
+```sh
+uv run python -m tinyml2027.plot_tp01 features
+```
+
+Deux images sont produites. `features_boites.png` présente, pour chaque caractéristique, la distribution par geste. `features_nuages.png` présente deux nuages de points : la RMS en fonction du facteur de crête, et la fréquence dominante en fonction de la puissance de bande. La couleur indique le geste et la forme la session. Les axes de la RMS et de la puissance sont logarithmiques.
+
+Les images sont écrites dans `results/tp01/figures/`. Ajoutez `--show` pour les ouvrir aussi dans une fenêtre. Sans carte, ajoutez `--data datasets/motion-nano-v1` à la commande `signal`.
+
+**Dans Jupyter.** Depuis la racine du dépôt, lancez JupyterLab :
+
+```sh
+uv run jupyter lab
+```
+
+Le navigateur s’ouvre sur le dossier du dépôt. Créez un notebook à la racine (*File → New → Notebook*, noyau *Python 3*), puis exécutez dans une cellule :
+
+```python
+%run -m tinyml2027.plot_tp01 signal s01_periodic_t01 --show
+%run -m tinyml2027.plot_tp01 features --show
+```
+
+Les figures s’affichent sous la cellule. Avec `--show`, elles sont toujours enregistrées dans `results/tp01/figures/`. Si le notebook se trouve dans un autre dossier, commencez par `%cd` suivi du chemin de la racine du dépôt. Sinon, le script ne trouvera ni `data/` ni `results/`.
+
 ## Questions de compréhension
 
 1. Pourquoi faisons-nous glisser la carte dans le sens du câble ? Appuyez-vous sur l’axe utilisé pour calculer les caractéristiques.
