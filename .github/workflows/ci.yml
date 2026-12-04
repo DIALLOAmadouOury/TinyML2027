@@ -28,6 +28,9 @@ jobs:
       - name: "Tutoriel 01 — les 4 notebooks de bout en bout"
         run: uv run pytest -q --nbmake tutorials/01-python-jupyter
 
+      - name: "TP02 — notebook d'entraînement de bout en bout (jeu publié, sans carte)"
+        run: uv run pytest -q --nbmake labs/02-model-training/notebooks
+
       - name: "Tests automatiques (sans le test C++)"
         run: uv run pytest -q --ignore=tests/test_features_cpp.py
 

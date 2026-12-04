@@ -74,7 +74,7 @@ uv run python -m tinyml2027.release flash releases/motion-v1
 uv run python -m tinyml2027.release status
 ```
 
-Attendez l’état confirmé `motion-v1`. Après une interruption du téléversement, utilisez au besoin le mode bootloader décrit au [TP03](../../labs/03-embedded-inference/README.md#6-mesurer-les-ressources-et-vérifier-la-version).
+Attendez l’état confirmé `motion-v1`. Après une interruption du téléversement, utilisez au besoin le mode bootloader décrit au [TP03](../../labs/03-embedded-inference/README.md#7-mesurer-les-ressources-et-vérifier-la-version).
 
 ## Questions
 
