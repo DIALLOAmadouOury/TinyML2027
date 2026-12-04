@@ -167,7 +167,15 @@ Sans le script, ouvrez le moniteur série (`./scripts/arduino.sh monitor -p PORT
 
 ## 6. Classer les gestes en direct
 
-Lancez une commande par geste et commencez le geste juste après avoir appuyé sur Entrée. Chaque essai dure 20 s et donne environ 17 décisions, une toutes les 1,1 s.
+Pour enchaîner les gestes librement, fermez le moniteur série puis lancez :
+
+```sh
+uv run python -m tinyml2027.board live --continuous
+```
+
+Le terminal affiche le geste prédit et les scores des trois classes dès leur réception. Sur la Nano originale, la première prédiction arrive après environ 2,2 s, puis une nouvelle prédiction arrive toutes les 1,1 s environ. Appuyez sur **Ctrl+C** pour arrêter le direct, enregistrer le journal et afficher le bilan.
+
+Pour mesurer les résultats par geste, lancez une commande par geste et commencez après le message `LIVE debut`. Chaque essai dure 20 s et donne environ 17 décisions.
 
 ```sh
 uv run python -m tinyml2027.board live --gesture stationary --seconds 20

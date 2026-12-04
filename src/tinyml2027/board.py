@@ -1,6 +1,7 @@
 """TP03 — dialoguer avec le firmware infer_nano, garder chaque essai en journal et le résumer.
 
   uv run python -m tinyml2027.board replay [--port PORT]
+  uv run python -m tinyml2027.board live --continuous [--port PORT]
   uv run python -m tinyml2027.board live --gesture periodic [--seconds 20] [--port PORT]
   uv run python -m tinyml2027.board summary results/tp03/live-*.txt
 
@@ -8,7 +9,7 @@ replay  envoie R : la carte affiche son en-tête (firmware, SHA-256 du modèle, 
         les golden vectors de golden.h. Le SHA-256 est comparé à celui du modèle produit par
         quantize_motion (artifacts/motion/release_manifest.json). Code de sortie 0 seulement si
         le rejeu est OK et si le modèle est le bon.
-live    envoie L, garde les lignes LIVE pendant --seconds, renvoie L et les résume : classes,
+live    envoie L, affiche les lignes LIVE à la réception, renvoie L et les résume : classes,
         scores, temps de calcul. --gesture est le geste que vous effectuez ; la carte l'ignore,
         il sert seulement à étiqueter le journal et à compter les bonnes réponses.
 summary relit des journaux live enregistrés (sans carte) et affiche une ligne par journal.
@@ -22,6 +23,7 @@ import argparse
 import json
 import re
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -162,14 +164,21 @@ def plot_live(logs: list[Path], out: Path | None = None, show: bool = False):
 
 # ------------------------------------------------------------------ carte
 
-def _read_until(ser, stop, timeout_s: float) -> list[str]:
-    lines, t0 = [], time.monotonic()
-    while time.monotonic() - t0 < timeout_s:
+def _read_until(
+    ser, stop: Callable[[str], bool], timeout_s: float | None, *,
+    lines: list[str] | None = None, on_line: Callable[[str], None] | None = None,
+) -> list[str]:
+    if lines is None:
+        lines = []
+    t0 = time.monotonic()
+    while timeout_s is None or time.monotonic() - t0 < timeout_s:
         raw = ser.readline()
         if not raw:
             continue
         line = raw.decode("utf-8", "replace").rstrip("\r\n")
         lines.append(line)
+        if on_line is not None:
+            on_line(line)
         if stop(line):
             break
     return lines
@@ -205,20 +214,37 @@ def replay(port: str, out: Path = OUT, timeout_s: float = 15.0) -> tuple[list[st
     return lines, _save("replay", lines, out)
 
 
-def live(port: str, seconds: float, gesture: str | None, out: Path = OUT) -> tuple[list[str], Path]:
+def live(
+    port: str, seconds: float | None, gesture: str | None, out: Path = OUT,
+    *, on_line: Callable[[str], None] | None = None,
+) -> tuple[list[str], Path]:
     ser = open_port(port)
     try:
         _wait_quiet(ser)
         ser.write(b"L")
-        begin = _read_until(ser, lambda l: l.startswith(("LIVE debut", "ERREUR")), 3.0)
-        if not any(l.startswith("LIVE debut") for l in begin):
-            raise CaptureError("la carte n'a pas démarré le mode live : " + " | ".join(begin[-3:]))
-        lines = begin + _read_until(ser, lambda l: False, seconds)
-        ser.write(b"L")
-        lines += _read_until(ser, lambda l: l.startswith("LIVE fin"), 3.0)
+        def live_status(line: str) -> bool:
+            return line.startswith(("LIVE debut", "LIVE fin", "ERREUR"))
+
+        lines = _read_until(ser, live_status, 3.0)
+        if lines and lines[-1].startswith("LIVE fin"):
+            # Une session précédente a laissé le mode live actif.
+            ser.write(b"L")
+            lines = _read_until(ser, live_status, 3.0)
+        if not lines or not lines[-1].startswith("LIVE debut"):
+            raise CaptureError("la carte n'a pas démarré le mode live : " + " | ".join(lines[-3:]))
+        try:
+            if on_line is not None:
+                on_line(lines[-1])
+            _read_until(ser, lambda l: False, seconds, lines=lines, on_line=on_line)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            ser.write(b"L")
+            _read_until(ser, lambda l: l.startswith("LIVE fin"), 3.0, lines=lines, on_line=on_line)
     finally:
         ser.close()
-    return lines, _save(f"live-{gesture or 'sans-etiquette'}", lines, out, f"geste={gesture} secondes={seconds:g}")
+    duration = "continu" if seconds is None else f"{seconds:g}"
+    return lines, _save(f"live-{gesture or 'sans-etiquette'}", lines, out, f"geste={gesture} secondes={duration}")
 
 
 def _rel(path: Path) -> str:
@@ -248,9 +274,11 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m tinyml2027.board", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("replay", help="rejouer les golden vectors sur la carte")
-    l = sub.add_parser("live", help="classer en direct pendant quelques secondes")
+    l = sub.add_parser("live", help="afficher les prédictions en direct")
     l.add_argument("--gesture", choices=LABELS, help="le geste que vous effectuez pendant l'essai")
-    l.add_argument("--seconds", type=float, default=20.0)
+    duration = l.add_mutually_exclusive_group()
+    duration.add_argument("--seconds", type=float, default=20.0, help="durée de l'essai (par défaut : 20 s)")
+    duration.add_argument("--continuous", action="store_true", help="continuer jusqu'à Ctrl+C")
     sm = sub.add_parser("summary", help="résumer des journaux live enregistrés (sans carte)")
     sm.add_argument("logs", nargs="+", type=Path)
     for p in (r, l):
@@ -267,10 +295,12 @@ def main(argv=None) -> int:
         port = pick_port(a.port)[0]
         if a.cmd == "replay":
             return report_replay(*replay(port, a.out))
-        lines, path = live(port, a.seconds, a.gesture, a.out)
+        lines, path = live(port, None if a.continuous else a.seconds, a.gesture, a.out,
+                           on_line=lambda line: print(line, flush=True))
         s = live_summary(parse_live(lines), a.gesture)
         if not s["n"]:
             print("aucune classification LIVE reçue")
+            print(f"journal : {_rel(path)}")
             return 1
         print(summary_line(s))
         print(f"caractéristiques {s['feat_us'][0]}-{s['feat_us'][1]} µs, inférence {s['invoke_us'][0]}-{s['invoke_us'][1]} µs, "
