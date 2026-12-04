@@ -1,5 +1,0 @@
-$ ./scripts/compile.sh labs/03-embedded-inference/firmware/infer_nano
-Precompiled library in "C:\Users\Administrateur\Documents\TinyML2027\.arduino\user\libraries\Arduino_TensorFlowLite\src\cortex-m4" not found
-Le croquis utilise 184088 octets (18%) de l'espace de stockage de programmes. Le maximum est de 983040 octets.
-Les variables globales utilisent 61792 octets (23%) de mémoire dynamique, ce qui laisse 200352 octets pour les variables locales. Le maximum est de 262144 octets.
-EXIT=0 (50 s)

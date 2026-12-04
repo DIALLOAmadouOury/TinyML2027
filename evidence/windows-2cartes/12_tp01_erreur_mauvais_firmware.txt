@@ -1,6 +1,0 @@
-$ ./scripts/upload.sh examples/01_blink COM16
-New upload port: COM16 (serial)
-PORT=COM16
-$ uv run python -m tinyml2027.capture info --port COM16
-ERREUR : pas de réponse « INFO » à « INFO » en 3.0 s. Le firmware imu_capture est-il téléversé ?
-EXIT=2

@@ -1,5 +1,0 @@
-$ ./scripts/upload.sh tutorials/02-arduino-nano/sketches/board_identify COM16
-Done in 3.881 seconds
-New upload port: COM16 (serial)
-PORT=COM16
-EXIT=0
