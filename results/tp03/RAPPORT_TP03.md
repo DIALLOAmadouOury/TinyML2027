@@ -10,6 +10,10 @@ Les sessions s01 à s04 fournissent 204 fenêtres pour l'entraînement et la cal
 
 ## 2. Quantification (partie A)
 
+![Codage affine et zones d'écrêtage](figures/codage_affine.png)
+
+Cette figure est l'exemple illustratif du notebook, pas la calibration de mon modèle.
+
 Le codage affine utilise q = clip(round(x/s + z), -128, 127) et le décodage x̂ = (q − z)s. Les poids INT8 occupent un octet chacun, mais les biais restent en INT32.
 
 Pour la calibration, les extrêmes des entrées standardisées sont -1,6661 et 2,9516. Le calcul de l'échelle (max − min)/255 donne 0,0181083 et le point zéro vaut -36. Le convertisseur retrouve ces valeurs.
@@ -198,3 +202,175 @@ Livrables à associer au rapport :
 Le réseau du TP02 a pu être converti puis déployé sans changement de classe sur s05. Le rejeu sur la Nano donne les mêmes codes INT8 que LiteRT sur les huit témoins. En direct, le modèle reconnaît 47 fenêtres sur 51 ; les erreurs concernent surtout les tapotements. Le temps de calcul reste faible par rapport au pas de décision.
 
 L'essai porte sur une seule carte, trois séquences de gestes et des fenêtres qui se recouvrent. Il ne suffit pas à démontrer la généralisation à d'autres personnes, surfaces ou gestes. Pour améliorer le modèle, je commencerais par collecter plusieurs nouvelles sessions de tapotements et de glissements, avec des intensités différentes, puis je les évaluerais séparément.
+
+## Annexe — Sorties détaillées du notebook
+
+Les valeurs ci-dessous sont celles affichées pendant les manipulations. Les scores du direct sont arrondis par le notebook ; 1,00 ne signifie pas un score INT8 exactement égal à 1.
+
+### A2 — Exemple de quantification
+
+| x | Arrondi | Code INT8 | Décodé | Erreur | Écrêtage |
+|---:|---:|---:|---:|---:|---|
+|0|-57|-57|0|0|Non|
+|0,5|-30|-30|0,5049|0,0049|Non|
+|-2|-164|-128|-1,3277|0,6723|Oui|
+|4|157|127|3,4408|-0,5592|Oui|
+|3,445|127|127|3,4408|-0,0042|Non|
+|0,0093|-57|-57|0|-0,0093|Non|
+
+### A3 — Calibration par entrée
+
+| Entrée | Minimum | Maximum |
+|---|---:|---:|
+|log10(rms_g + 1e-6)|-1,666|1,251|
+|crest_factor|-1,168|2,952|
+|dominant_hz|-1,204|1,280|
+|log10(band_power_g2 + 1e-12)|-1,469|1,269|
+
+### A5 — Tenseurs du réseau
+
+| Couche | Poids | Biais | Échelle entrée | Zéro entrée | Échelle poids | Échelle sortie | Zéro sortie |
+|---|---|---|---:|---:|---:|---:|---:|
+|1|INT8 (8,4)|INT32 (8,)|0,018108|-36|0,023220|0,033509|-128|
+|2|INT8 (3,8)|INT32 (3,)|0,033509|-128|0,037761|0,331325|32|
+
+Premier neurone : poids FP32 [0,4439, -1,1394, -0,8938, 1,7408] ; INT8 [19, -49, -38, 75] ; décodés [0,4412, -1,1378, -0,8824, 1,7415].
+
+### B3 — Accumulateurs
+
+[345, -85, 979, -11734, -12745, 6727, 3322, 7090]. Logits décodés : [-0,6626504, -7,951805, -1,9879513].
+
+### D1 — Premières mesures brutes
+
+| t (µs) | ax (g) |
+|---:|---:|
+|0|0,04797|
+|8511|0,04944|
+|16874|0,04883|
+|25574|0,04980|
+|33987|0,04797|
+
+| Caractéristique | Unité | Mesure | Standardisée | Code INT8 |
+|---|---|---:|---:|---:|
+|rms_g|g|8,511229e-04|-1,138144|-99|
+|crest_factor|1|3,533567|-0,491492|-63|
+|dominant_hz|Hz|5,974168|0,232839|-23|
+|band_power_g2|g²|1,427623e-07|-0,926751|-87|
+
+| Classe | Code sortie | Score |
+|---|---:|---:|
+|stationary|127|0,996094|
+|periodic|-128|0|
+|impact|-128|0|
+
+| Fenêtre | Geste | Entrées INT8 | Sorties INT8 | Prédit |
+|---|---|---|---|---|
+|s05_stationary_t01@0|stationary|[-99,-63,-23,-87]|[127,-128,-128]|stationary|
+|s05_stationary_t01@1024|stationary|[-104,-71,-45,-99]|[127,-128,-128]|stationary|
+|s05_periodic_t01@0|periodic|[10,-38,-95,13]|[-128,127,-128]|periodic|
+|s05_periodic_t01@1024|periodic|[22,-50,-88,31]|[-128,127,-128]|periodic|
+|s05_impact_t01@0|impact|[7,83,27,-4]|[-128,-128,127]|impact|
+|s05_impact_t01@1024|impact|[19,-13,20,8]|[-128,-128,127]|impact|
+|synthetique_constante|stationary|[-128,-128,-117,-128]|[127,-128,-128]|stationary|
+|synthetique_sinus_2hz|periodic|[9,-110,-88,25]|[-128,127,-128]|periodic|
+
+### D3 — Caractéristiques calculées en C++
+
+| Fenêtre | rms_g | crest_factor | dominant_hz | band_power_g2 | fs_hz |
+|---|---:|---:|---:|---:|---:|
+|s05_stationary_t01@0|0,000851|3,533596|5,974168|0,000000|117,645157|
+|s05_stationary_t01@1024|0,000693|3,192845|4,595457|0,000000|117,643692|
+|s05_periodic_t01@0|0,074210|4,602503|1,378589|0,001657|117,639565|
+|s05_periodic_t01@1024|0,121206|4,085718|1,837420|0,008630|117,594864|
+|s05_impact_t01@0|0,065634|9,792003|9,186527|0,000320|117,587547|
+|s05_impact_t01@1024|0,107538|5,668680|8,720831|0,000962|117,501717|
+|synthetique_constante|0|0|0|0|116,279068|
+|synthetique_sinus_2hz|0,070967|1,500176|1,816860|0,005000|116,279068|
+
+Les puissances affichées à zéro peuvent être non nulles avant arrondi.
+
+### F2 — Prédictions détaillées
+
+Toutes les fenêtres ont incertain=False. Scores dans l'ordre stationary, periodic, impact.
+
+#### stationary
+
+| n | Classe | p_stationary | p_periodic | p_impact | rms | crest | dom | fs | feat_us | invoke_us |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|0|stationary|1|0|0|.0008|2.80|4.13|117.6|641|108|
+|1|stationary|1|0|0|.0008|3.22|5.05|117.6|656|107|
+|2|stationary|1|0|0|.0007|2.70|3.22|117.7|659|107|
+|3|stationary|1|0|0|.0008|4.61|3.68|117.6|644|124|
+|4|stationary|.91|0|.09|.0007|5.22|1.38|117.6|659|107|
+|5|stationary|1|0|0|.0011|7.35|3.67|117.6|639|108|
+|6|stationary|1|0|0|.0012|7.24|3.67|117.6|660|108|
+|7|stationary|.97|0|.03|.0037|6.16|8.27|117.6|658|108|
+|8|stationary|.99|0|.01|.0039|5.96|4.60|117.7|632|107|
+|9|stationary|1|0|0|.0016|2.75|5.97|117.6|644|124|
+|10|stationary|1|0|0|.0012|3.67|6.89|117.7|657|99|
+|11|stationary|1|0|0|.0007|2.98|3.68|117.7|630|108|
+|12|stationary|1|0|0|.0008|5.81|6.89|117.6|642|99|
+|13|stationary|1|0|0|.0008|6.01|6.89|117.6|631|127|
+|14|stationary|1|0|0|.0006|3.11|9.65|117.6|634|90|
+|15|stationary|1|0|0|.0006|2.67|7.81|117.6|645|108|
+|16|stationary|1|0|0|.0006|2.67|7.81|117.6|634|118|
+
+#### periodic
+
+| n | Classe | p_stationary | p_periodic | p_impact | rms | crest | dom | fs | feat_us | invoke_us |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|0|impact|0|0|1|.0444|8.84|5.52|117.7|615|91|
+|1|periodic|0|.96|.04|.1283|4.54|9.65|117.6|615|107|
+|2|periodic|0|1|0|.1626|3.85|7.35|117.6|662|99|
+|3|periodic|0|1|0|.1659|2.83|1.38|117.6|660|98|
+|4|periodic|0|1|0|.3999|6.02|1.84|117.7|615|91|
+|5|periodic|0|1|0|.4795|5.10|1.38|117.7|654|91|
+|6|periodic|0|1|0|.4042|2.96|1.38|117.7|615|99|
+|7|periodic|0|1|0|.3771|3.25|1.38|117.7|614|100|
+|8|periodic|0|1|0|.3969|3.95|1.38|117.6|659|99|
+|9|periodic|0|1|0|.4462|4.07|1.38|117.6|660|99|
+|10|periodic|0|1|0|.4881|3.74|1.38|117.6|615|128|
+|11|periodic|0|1|0|.4542|3.89|1.38|117.6|660|99|
+|12|periodic|0|1|0|.4506|4.24|1.38|117.6|631|99|
+|13|periodic|0|1|0|.4371|4.29|1.38|117.6|613|126|
+|14|periodic|0|1|0|.3387|3.41|2.30|117.6|661|98|
+|15|periodic|0|1|0|.3420|3.26|1.38|117.6|642|100|
+|16|periodic|0|1|0|.3819|3.11|1.38|117.6|641|100|
+
+#### impact
+
+| n | Classe | p_stationary | p_periodic | p_impact | rms | crest | dom | fs | feat_us | invoke_us |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|0|periodic|0|.88|.12|.1752|5.48|7.81|117.5|615|108|
+|1|periodic|0|.84|.16|.1775|5.20|8.73|117.6|652|107|
+|2|impact|0|.12|.88|.1781|5.38|9.18|117.6|659|107|
+|3|impact|0|.34|.66|.1885|5.04|9.64|117.6|615|151|
+|4|impact|0|.05|.95|.1891|5.37|8.73|117.6|614|107|
+|5|impact|0|0|1|.1459|7.00|9.65|117.6|660|91|
+|6|impact|0|0|1|.0907|5.26|9.65|117.6|615|99|
+|7|impact|0|0|1|.1043|5.46|9.19|117.6|615|99|
+|8|impact|0|0|1|.1152|5.51|9.65|117.6|659|99|
+|9|impact|0|0|1|.1107|5.74|9.65|117.7|631|99|
+|10|impact|0|0|1|.1191|5.28|9.65|117.6|641|99|
+|11|periodic|0|.93|.07|.1288|4.60|9.65|117.6|660|107|
+|12|impact|0|0|1|.0994|5.82|9.65|117.6|630|99|
+|13|impact|0|0|1|.0817|5.94|9.65|117.6|643|99|
+|14|impact|0|0|1|.0818|5.80|9.65|117.6|659|99|
+|15|impact|0|0|1|.0996|7.39|9.65|117.6|641|90|
+|16|impact|0|0|1|.1180|6.24|9.19|117.6|641|116|
+
+### G — Inventaire
+
+| Fichier | Octets |
+|---|---:|
+|model_int8.tflite|2176|
+|comparison.json|282|
+|golden_vectors.npz|36534|
+|release_manifest.json|1231|
+|quant_study_summary.csv|610|
+|quant_study.png|83412|
+|model_data.h|13903|
+|model_params.h|698|
+|golden.h|40272|
+
+Les résultats complets des 28 plis sont dans le CSV local, qui reste à joindre. Les tableaux de cette annexe reprennent les sorties communiquées, et ne remplacent pas les journaux bruts.
