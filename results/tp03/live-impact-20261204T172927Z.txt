@@ -1,0 +1,20 @@
+# hote_utc=2026-12-04T17:29:27+00:00 geste=impact secondes=20
+LIVE debut (premiere classification apres 256 mesures, ~2,2 s)
+LIVE periodic stationary=0.00 periodic=0.88 impact=0.12 | rms=0.1752 crest=5.48 dom=7.81Hz fs=117.5 feat_us=615 invoke_us=108
+LIVE periodic stationary=0.00 periodic=0.84 impact=0.16 | rms=0.1775 crest=5.20 dom=8.73Hz fs=117.6 feat_us=652 invoke_us=107
+LIVE impact stationary=0.00 periodic=0.12 impact=0.88 | rms=0.1781 crest=5.38 dom=9.18Hz fs=117.6 feat_us=659 invoke_us=107
+LIVE impact stationary=0.00 periodic=0.34 impact=0.66 | rms=0.1885 crest=5.04 dom=9.64Hz fs=117.6 feat_us=615 invoke_us=151
+LIVE impact stationary=0.00 periodic=0.05 impact=0.95 | rms=0.1891 crest=5.37 dom=8.73Hz fs=117.6 feat_us=614 invoke_us=107
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.1459 crest=7.00 dom=9.65Hz fs=117.6 feat_us=660 invoke_us=91
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0907 crest=5.26 dom=9.65Hz fs=117.6 feat_us=615 invoke_us=99
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.1043 crest=5.46 dom=9.19Hz fs=117.6 feat_us=615 invoke_us=99
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.1152 crest=5.51 dom=9.65Hz fs=117.6 feat_us=659 invoke_us=99
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.1107 crest=5.74 dom=9.65Hz fs=117.7 feat_us=631 invoke_us=99
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.1191 crest=5.28 dom=9.65Hz fs=117.6 feat_us=641 invoke_us=99
+LIVE periodic stationary=0.00 periodic=0.93 impact=0.07 | rms=0.1288 crest=4.60 dom=9.65Hz fs=117.6 feat_us=660 invoke_us=107
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0994 crest=5.82 dom=9.65Hz fs=117.6 feat_us=630 invoke_us=99
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0817 crest=5.94 dom=9.65Hz fs=117.6 feat_us=643 invoke_us=99
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0818 crest=5.80 dom=9.65Hz fs=117.6 feat_us=659 invoke_us=99
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.0996 crest=7.39 dom=9.65Hz fs=117.6 feat_us=641 invoke_us=90
+LIVE impact stationary=0.00 periodic=0.00 impact=1.00 | rms=0.1180 crest=6.24 dom=9.19Hz fs=117.6 feat_us=641 invoke_us=116
+LIVE fin
