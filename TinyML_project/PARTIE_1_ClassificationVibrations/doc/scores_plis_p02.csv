@@ -1,0 +1,46 @@
+seconds,modele,pli,n_test,accuracy,f1_macro
+2,Naif,1,36,0.25,0.1
+2,Naif,2,36,0.25,0.1
+2,Naif,3,36,0.25,0.1
+2,Logistique RMS,1,36,1.0,1.0
+2,Logistique RMS,2,36,0.9722222222222222,0.9721362229102167
+2,Logistique RMS,3,36,0.9444444444444444,0.94375
+2,Logistique 3 car.,1,36,1.0,1.0
+2,Logistique 3 car.,2,36,1.0,1.0
+2,Logistique 3 car.,3,36,1.0,1.0
+2,Arbre profondeur 3,1,36,0.9722222222222222,0.9721362229102167
+2,Arbre profondeur 3,2,36,1.0,1.0
+2,Arbre profondeur 3,3,36,0.8611111111111112,0.8494983277591973
+2,MLP 8 neurones,1,36,1.0,1.0
+2,MLP 8 neurones,2,36,1.0,1.0
+2,MLP 8 neurones,3,36,1.0,1.0
+4,Naif,1,16,0.25,0.1
+4,Naif,2,16,0.25,0.1
+4,Naif,3,16,0.25,0.1
+4,Logistique RMS,1,16,1.0,1.0
+4,Logistique RMS,2,16,1.0,1.0
+4,Logistique RMS,3,16,1.0,1.0
+4,Logistique 3 car.,1,16,1.0,1.0
+4,Logistique 3 car.,2,16,1.0,1.0
+4,Logistique 3 car.,3,16,1.0,1.0
+4,Arbre profondeur 3,1,16,0.9375,0.9365079365079365
+4,Arbre profondeur 3,2,16,1.0,1.0
+4,Arbre profondeur 3,3,16,0.8125,0.7818181818181819
+4,MLP 8 neurones,1,16,1.0,1.0
+4,MLP 8 neurones,2,16,1.0,1.0
+4,MLP 8 neurones,3,16,1.0,1.0
+6,Naif,1,8,0.25,0.1
+6,Naif,2,8,0.25,0.1
+6,Naif,3,8,0.25,0.1
+6,Logistique RMS,1,8,1.0,1.0
+6,Logistique RMS,2,8,1.0,1.0
+6,Logistique RMS,3,8,0.875,0.8666666666666667
+6,Logistique 3 car.,1,8,1.0,1.0
+6,Logistique 3 car.,2,8,1.0,1.0
+6,Logistique 3 car.,3,8,1.0,1.0
+6,Arbre profondeur 3,1,8,0.875,0.8666666666666667
+6,Arbre profondeur 3,2,8,0.75,0.6666666666666666
+6,Arbre profondeur 3,3,8,0.75,0.6666666666666666
+6,MLP 8 neurones,1,8,1.0,1.0
+6,MLP 8 neurones,2,8,1.0,1.0
+6,MLP 8 neurones,3,8,1.0,1.0
