@@ -4,7 +4,27 @@
 
 ## 1. Problématique et montage expérimental
 
-L'objectif est de reconnaître quatre régimes d'excitation mécanique produits par le vibreur d'un smartphone Samsung Galaxy A06, à partir de mesures accélérométriques de l'Arduino Nano 33 BLE Sense originale (IMU LSM9DS1), puis de déployer un classifieur TensorFlow Lite sur Arduino. Le téléphone et la carte reposent sur une même surface rigide, sans contact direct entre eux. L'intensité du vibreur n'est pas réglable sur le téléphone utilisé ; seule la programmation temporelle du motif est modifiée.
+L'objectif est de reconnaître quatre régimes d'excitation mécanique produits par le moteur vibrant d'un smartphone, à partir de mesures accélérométriques de l'Arduino Nano 33 BLE Sense originale (IMU LSM9DS1), puis de déployer un classifieur TensorFlow Lite sur Arduino.
+
+### Choix et optimisation du montage expérimental
+
+La génération des vibrations est assurée par le moteur vibrant d'un smartphone Samsung. Les mesures d'accélération sont réalisées à l'aide de l'IMU LSM9DS1 intégrée à la carte Arduino Nano 33 BLE Sense.
+
+Une première configuration expérimentale (P01), réalisée sur une table rigide, a montré une faible distinction entre les signaux acquis au repos et en vibration continue. Cette observation a motivé une modification du montage afin d'améliorer la séparation des régimes vibratoires.
+
+Dans la seconde configuration (P02), le smartphone et la carte Arduino sont placés sur un support souple (lit), à une distance approximative de 3 cm, sans contact direct entre eux.
+
+![Schéma de principe du montage expérimental P02](figures/00_montage_experimental_p02.png)
+
+*Schéma du montage expérimental P02, non à l'échelle.*
+
+Les résultats expérimentaux montrent une augmentation de l'amplitude des vibrations mesurées ainsi qu'une meilleure distinction entre les états de repos et de vibration continue. Cette configuration a donc été retenue pour la campagne pilote, constituée de douze acquisitions réparties équitablement entre les quatre classes.
+
+L'amélioration observée pourrait s'expliquer par une modification du couplage mécanique entre la source vibratoire, le support et le capteur. Toutefois, l'influence respective de la distance, de la rigidité et de l'amortissement du support n'ayant pas été étudiée séparément, aucune conclusion générale sur les propriétés de transmission des vibrations ne peut être établie à ce stade.
+
+### Définition des quatre régimes vibratoires
+
+Le moteur intégré au smartphone constitue une source de vibrations accessible sans matériel supplémentaire. L'application Android de test du vibreur permet de modifier le motif temporel d'activation, mais le réglage de l'intensité n'est pas disponible sur le téléphone utilisé. Les quatre classes correspondent donc à des **régimes de commande temporelle**, et non à quatre intensités imposées.
 
 | Classe | Activation programmée | Pause programmée | Cadence théorique |
 |---|---:|---:|---:|
@@ -13,7 +33,13 @@ L'objectif est de reconnaître quatre régimes d'excitation mécanique produits 
 | intermittent_lent | 1 000 ms | 1 000 ms | 0,5 Hz |
 | intermittent_rapide | 200 ms | 200 ms | 2,5 Hz |
 
-Les cadences sont des consignes, et non des mesures directes du moteur. La nouvelle configuration P02 a été retenue après deux essais exploratoires présentant une faible séparation repos/vibration continue. **À compléter par l'expérimentateur : description exacte de la position P02, distance téléphone/carte et support utilisé.** Une photographie du montage réel sera ajoutée. Les deux premiers essais non étiquetés P02 ne sont pas inclus dans les statistiques qui suivent.
+![Chronogrammes théoriques des quatre commandes du vibreur](figures/09_regimes_vibratoires.png)
+
+*Illustration des consignes temporelles : ON représente l'activation du vibreur et OFF son arrêt. Les courbes ne sont pas des signaux accélérométriques mesurés.*
+
+Pour les régimes intermittents, la période théorique correspond à la somme des durées d'activation et de pause ; sa fréquence est l'inverse de cette période. Les classes permettent ainsi de distinguer l'absence de vibration, un régime continu et deux cadences de modulation. Ces consignes ne représentent ni la fréquence mécanique de rotation du moteur ni une mesure directe de son comportement réel.
+
+Les deux premiers essais exploratoires non étiquetés P02 ne sont pas inclus dans les statistiques qui suivent.
 
 ### Protocole d'acquisition
 
@@ -151,4 +177,4 @@ cd ~/TinyML2027
 uv run python "$HOME/TinyML2027_Final/TinyML_project/PARTIE_1_ClassificationVibrations/2-Training/analyse_pilot.py"
 ```
 
-Le script ne modifie aucun fichier d'acquisition. Il actualise les figures et tables d'analyse dans `doc/`. Les figures et les liens relatifs ci-dessus sont compatibles avec Markdown GitHub ; le rapport final pourra reprendre ces sections avec les autres résultats.
+Le script ne modifie aucun fichier d'acquisition. Il actualise les sept figures de mesure et les tables d'analyse dans `doc/`. Les deux illustrations de principe (montage P02 et consignes de vibration) complètent ces résultats expérimentaux et ne sont pas générées par ce script. Les figures et les liens relatifs ci-dessus sont compatibles avec Markdown GitHub ; le rapport final pourra reprendre ces sections avec les autres résultats.
