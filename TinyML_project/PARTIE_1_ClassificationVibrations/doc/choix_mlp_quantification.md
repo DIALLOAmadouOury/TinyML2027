@@ -26,22 +26,51 @@ Le [script de quantification](../2-Training/quantification_vibrations.py) reprod
 
 Les résultats sont disponibles dans [validation_mlp_float.csv](validation_mlp_float.csv) et [predictions_mlp_float.csv](predictions_mlp_float.csv). Les 48 prédictions correctes sont issues du même corpus pilote ; elles ne constituent pas une validation externe. Le modèle final est ensuite réentraîné sur les 48 fenêtres (12 acquisitions) afin de préparer le déploiement. Ses paramètres, son ordre de classes et sa standardisation sont sauvegardés dans [mlp_p02_float_weights.npz](../2-Training/models/mlp_p02_float_weights.npz) et [metadata_float.json](../2-Training/models/metadata_float.json).
 
-## Quantification prévue et métriques
+## Quantification INT8 et validation sur PC
 
-La quantification post-entraînement INT8 convertit les poids et activations en codes entiers. Le codage affine utilise une échelle s et un zéro z : q = clip(round(x/s + z), -128, 127). Les biais restent en INT32. Les paramètres seuls occupent théoriquement 272 octets en FP32 (68 × 4), contre 104 octets si les 56 poids sont INT8 et les 12 biais INT32. Le gain théorique sur le stockage des paramètres est de 61,8 %, hors métadonnées, échelles et autres structures. La taille effective d'un fichier TFLite doit être mesurée : elle ne se déduit pas de ce calcul.
+La quantification post-entraînement INT8 convertit les poids et activations en codes entiers. Le codage affine utilise une échelle s et un zéro z : q = clip(round(x/s + z), -128, 127). Les biais restent en INT32. Les paramètres seuls occupent théoriquement 272 octets en FP32 (68 × 4), contre 104 octets si les 56 poids sont INT8 et les 12 biais INT32. Le gain théorique sur le stockage des paramètres est de 61,8 %, hors métadonnées et échelles.
 
-Pour comparer les prédictions float et INT8 sans fuite entre acquisitions, le script prévoit une conversion par pli, avec calibration exclusivement sur les fenêtres d'apprentissage du pli. Les sorties TFLite seront comparées sur les fenêtres d'évaluation : accuracy, F1 macro, changements de classe, erreur des probabilités, saturation de l'entrée et taille effective des fichiers. Le modèle final sera calibré sur les 48 fenêtres disponibles, seulement pour le déploiement ; sa performance sur ces mêmes fenêtres n'est pas un test externe.
+La conversion a été exécutée sur le poste de travail avec TensorFlow 2.21.0. Pour chacun des trois plis, le modèle et la standardisation ont été ajustés sur les 32 fenêtres d'apprentissage et le modèle INT8 a été calibré exclusivement sur ces mêmes fenêtres ; les 16 fenêtres d'évaluation proviennent des quatre acquisitions réservées du pli.
 
-## Exécution locale nécessaire
+| Pli | Accuracy FP32 | Accuracy INT8 | F1 macro FP32 / INT8 | Changements | Erreur max des probabilités | Erreur moyenne | Saturation entrées |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1,000 | 1,000 | 1,000 / 1,000 | 0 | 0,003778 | 0,000969 | 4,17 % |
+| 2 | 1,000 | 1,000 | 1,000 / 1,000 | 0 | 0,003758 | 0,000959 | 0 % |
+| 3 | 1,000 | 1,000 | 1,000 / 1,000 | 0 | 0,003820 | 0,000916 | 2,08 % |
 
-TensorFlow n'était pas disponible dans l'environnement où l'entraînement float a été exécuté. La conversion et l'inférence TFLite réelles doivent être effectuées dans l'environnement Python du TP03, sur le poste de travail :
+Les 48 prédictions hors pli sont correctes dans les deux formats. L'erreur maximale hors pli reste inférieure à un pas de sortie INT8 (1/256). Trois des 144 valeurs d'entrée sont saturées sur l'ensemble des plis (2,08 %), sans changement de classe observé. La saturation correspond à des valeurs hors de la plage de calibration ; elle devra être surveillée lors de l'inférence réelle. Le jeu de données étant le même corpus pilote que celui de l'étude de faisabilité, ces résultats ne constituent pas une mesure de généralisation externe.
+
+![Comparaison des matrices de confusion FP32 et INT8](figures/14_comparaison_quantification.png)
+
+Les [métriques par pli](validation_mlp_int8.csv) et [prédictions individuelles](predictions_mlp_int8.csv) sont conservées.
+
+## Modèle final et taille Flash
+
+Le modèle destiné au déploiement a été réentraîné et calibré sur les 48 fenêtres disponibles. Les paramètres de quantification du modèle final sont :
+
+| Tenseur | Forme | Type | Échelle | Point zéro |
+|---|---|---|---:|---:|
+| Entrée | 1 × 3 | INT8 | 0,01295821648 | -21 |
+| Sortie | 1 × 4 | INT8 | 0,00390625 | -128 |
+
+| Indicateur | FP32 | INT8 |
+|---|---:|---:|
+| Octets théoriques des paramètres | 272 | 104 |
+| Taille du fichier TFLite final | 2 064 | 2 432 |
+
+Le fichier INT8 est donc plus volumineux de 368 octets (+17,8 %), malgré la réduction des paramètres de 61,8 %. Le faible nombre de paramètres rend les surcoûts du format (notamment les annotations et échelles de quantification) significatifs ; la taille du fichier ne correspond pas à la RAM de l'interpréteur ni à l'occupation Flash totale du firmware. La comparaison sur carte doit mesurer l'arène, les ressources compilées et les latences.
+
+![Comparaison des tailles et performances FP32/INT8](figures/15_taille_performance_quantification.png)
+
+Sur les fenêtres utilisées pour l'entraînement final et la calibration, aucun changement de classe ni saturation d'entrée n'est observé et l'erreur maximale de probabilité vaut 0,003842. Ces éléments constituent un contrôle de cohérence du modèle final, pas un test externe.
+
+Le modèle final [FP32](../2-Training/models/model_float32.tflite), le modèle final [INT8](../2-Training/models/model_int8.tflite), les [métadonnées](../2-Training/models/metadata_int8.json) et les en-têtes C++ [modèle](../2-Training/models/model_data.h) et [configuration](../2-Training/models/model_config.h) sont disponibles. Le fichier INT8 contient les opérateurs FULLY_CONNECTED (version 4) et SOFTMAX (version 2).
+
+## Reproduction
 
 ```bash
 cd ~/TinyML2027
-uv run python -c "import tensorflow as tf; print(tf.__version__)"
 uv run python "$HOME/TinyML2027_Final/TinyML_project/PARTIE_1_ClassificationVibrations/2-Training/quantification_vibrations.py"
 ```
 
-Le script produira les fichiers TFLite FP32 et INT8, les en-têtes C++ de modèle et configuration, les métadonnées de quantification, les CSV et deux figures supplémentaires. Ces sorties ne sont pas livrées comme des résultats mesurés tant que cette exécution n'a pas réussi.
-
-La compilation du firmware, la mesure de la mémoire, de la latence et la démonstration de classification sur la carte sont des étapes ultérieures. Aucun résultat embarqué n'est revendiqué à ce stade.
+Le firmware, la concordance sur le microcontrôleur et la validation de la classification en temps réel sont traités dans le [protocole de déploiement](deploiement_vibrations.md). Aucun résultat embarqué n'est encore revendiqué.

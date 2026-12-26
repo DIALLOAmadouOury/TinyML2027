@@ -1,0 +1,43 @@
+# Inférence embarquée : protocole de déploiement
+
+## Objectif
+
+Exécuter le traitement du signal et le MLP INT8 (3–8–4) directement sur la carte Arduino Nano 33 BLE Sense originale (IMU LSM9DS1), sans calcul de prédiction sur le PC. Le modèle a été entraîné et calibré sur les acquisitions P02 ; la conversion INT8 a été évaluée hors pli sur ce même corpus pilote ([résultats](choix_mlp_quantification.md)).
+
+## Chaîne embarquée
+
+1. Lire les trois axes de l'accéléromètre en g lorsque de nouveaux échantillons sont disponibles.
+2. Conserver les 470 dernières mesures dans un tampon circulaire, avec leurs horodatages. Après remplissage initial, effectuer une inférence toutes les 235 mesures. À 117,5 Hz, cela représente une fenêtre d'environ 4 s et un pas d'environ 2 s.
+3. Vérifier la fréquence réelle (±10 % de 119 Hz) et rejeter les fenêtres avec un intervalle supérieur à 1,5 fois la médiane des intervalles. Ce seuil de trous est plus strict que le contrôle de collecte et vise à éviter de classer des fenêtres tronquées ; son comportement sera évalué sur la carte.
+4. Centrer chaque axe, calculer la RMS dynamique vectorielle en mg, le coefficient de variation de l'enveloppe (blocs de 9 échantillons disjoints, dernier bloc incomplet ignoré) et le facteur de crête. Standardiser les trois valeurs avec les paramètres sauvegardés du modèle.
+5. Quantifier les entrées en INT8, exécuter les opérateurs FULLY_CONNECTED et SOFTMAX avec TensorFlow Lite Micro, déquantifier les quatre scores, choisir l'argmax. Afficher la classe, les probabilités, une éventuelle saturation et les latences mesurées. Le seuil indicatif de confiance 0,60 n'a pas été calibré et ne constitue pas un détecteur d'anomalies.
+6. Mesurer l'arène effectivement utilisée et la taille Flash/RAM rapportée par la compilation.
+
+La fonction C++ d'extraction a été compilée avec g++ sur ordinateur et comparée aux calculs NumPy sur les 48 fenêtres de 470 échantillons, après représentation float32 des mesures. L'écart absolu maximal observé sur chacune des trois caractéristiques est nul après conversion des résultats en float32. Ce contrôle ne remplace ni la compilation Arduino ni l'exécution réelle du réseau sur la carte.
+
+## Mode REPLAY
+
+Le [script de préparation](../3-Inference_Arduino/prepare_inference.py) sélectionne la première fenêtre de chaque classe pour les répétitions 1 et 3 (8 fenêtres réelles), utilise le modèle TFLite INT8 final sur PC et génère les vecteurs de référence `golden.h` avec les accélérations brutes, les caractéristiques, les codes INT8 et la classe prédite. Il copie également `model_data.h` et `model_config.h` dans le dossier du sketch. Ces fichiers générés sont nécessaires à la compilation et ne sont pas des données synthétiques. La comparaison porte sur la concordance numérique avec le modèle PC, pas sur une performance indépendante de classification.
+
+La commande série R demande à la carte d'exécuter les mêmes huit fenêtres. Le test exige une tolérance relative de 0,1 % (plus 10^-5 en absolu) sur les caractéristiques, un écart maximal d'un LSB sur les codes d'entrée et de sortie et une classe identique. Le firmware indique `REPLAY STATUT OK` ou `ECHEC`. Les valeurs de temps sont mesurées sur la carte uniquement lorsque le sketch est exécuté.
+
+## Préparation et compilation
+
+À effectuer dans l'environnement des TP déjà fonctionnel sur le poste Windows. Aucun nouvel enregistrement n'est requis :
+
+```bash
+cd ~/TinyML2027
+PROJET="$HOME/TinyML2027_Final/TinyML_project/PARTIE_1_ClassificationVibrations"
+uv run python "$PROJET/3-Inference_Arduino/prepare_inference.py"
+SKETCH="$(cygpath -m "$PROJET/3-Inference_Arduino/vibration_inference")"
+BUILD="$(cygpath -m "$HOME/TinyML2027/build/vibration_inference")"
+./scripts/arduino.sh compile --fqbn arduino:mbed_nano:nano33ble --build-path "$BUILD" "$SKETCH"
+```
+
+Le sketch utilise la bibliothèque Arduino_TensorFlowLite et l'IMU Arduino_LSM9DS1 déjà utilisées au TP03. L'arène initiale de 8 192 octets est un choix de dimensionnement, et non une mesure de RAM utilisée. Le résultat de compilation et le téléversement doivent être confirmés sur le poste de travail.
+
+## Mode LIVE et démonstration
+
+Après téléversement sur COM4, le port série à 115200 bauds accepte I (informations), R (test REPLAY), L (démarrer/arrêter l'inférence). Vérifier que le mode REPLAY passe avant d'activer LIVE. Placer les appareils sur le lit à environ 3 cm comme dans P02. Activer successivement les régimes repos, continu, intermittent lent, intermittent rapide et attendre au moins une fenêtre complète après chaque changement de mode avant d'interpréter le résultat. Des fenêtres de transition peuvent contenir plusieurs régimes.
+
+Conserver les sorties série, la taille compilée, la mémoire d'arène et les latences. La vidéo doit présenter le fonctionnement réel de la carte. À ce stade seul le prétraitement a été vérifié sur l'ordinateur ; la compilation Arduino, le REPLAY et le LIVE restent à réaliser.
