@@ -1,0 +1,44 @@
+{
+  "window_samples": 470,
+  "hop_samples": 235,
+  "reference_hz": 117.5,
+  "envelope_block": 9,
+  "features": [
+    "rms_mg",
+    "mod_cv",
+    "crest"
+  ],
+  "classes": [
+    "repos",
+    "continu",
+    "intermittent_lent",
+    "intermittent_rapide"
+  ],
+  "mean": [
+    6.89732027053833,
+    0.3892868757247925,
+    3.0698118209838867
+  ],
+  "scale": [
+    4.2255048751831055,
+    0.32807686924934387,
+    1.5339890718460083
+  ],
+  "training_windows": 48,
+  "training_recordings": 12,
+  "parameters": 68,
+  "weights_fp32_bytes": 272,
+  "theoretical_weights_and_biases_int8_int32_bytes": 104,
+  "model_trained_on_all_p02": true,
+  "external_test": false,
+  "input_scale": 0.012958216480910778,
+  "input_zero_point": -21,
+  "output_scale": 0.00390625,
+  "output_zero_point": -128,
+  "fp32_tflite_bytes": 2064,
+  "int8_tflite_bytes": 2432,
+  "calibration_windows": 48,
+  "final_training_prediction_changes": 0,
+  "final_training_max_probability_error": 0.0038421154022216797,
+  "final_training_saturation": 0.0
+}
