@@ -34,6 +34,10 @@ def main():
         Interpreter = tf.lite.Interpreter
     interp=Interpreter(model_content=blob,num_threads=1)
     interp.allocate_tensors()
+    per_channel = [t["name"] for t in interp.get_tensor_details()
+                   if len(t["quantization_parameters"]["scales"]) > 1]
+    if per_channel:
+        raise ValueError(f"Modele Dense per-channel non compatible avec le contrat TP03 : {per_channel}. Relancer la quantification.")
     inp,out=interp.get_input_details()[0],interp.get_output_details()[0]
     assert inp["dtype"]==np.int8 and out["dtype"]==np.int8
     assert tuple(inp["shape"])==(1,3) and tuple(out["shape"])==(1,4)

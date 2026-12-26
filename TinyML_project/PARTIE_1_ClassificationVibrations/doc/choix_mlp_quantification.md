@@ -1,5 +1,7 @@
 # Choix du modèle et préparation de la quantification INT8
 
+> **Mise à jour après le premier essai sur carte :** les résultats INT8 ci-dessous correspondent au modèle initial quantifié par canal. Le REPLAY embarqué a révélé une divergence de sortie (2/8 vecteurs conformes) malgré des entrées INT8 identiques. Une conversion par tenseur pour les couches denses, comme au TP03, est préparée ; les mesures de quantification et de REPLAY doivent être reproduites avant validation finale. Voir [diagnostic REPLAY](diagnostic_replay_p02.md).
+
 ## Architecture et justification
 
 Les résultats exploratoires sont détaillés dans [l'analyse d'entraînement P02](analyse_entrainement_p02.md). Le modèle MLP à huit neurones cachés et la régression logistique à trois caractéristiques atteignent le même F1 macro hors pli (1,000). Le choix du MLP n'est donc pas fondé sur une supériorité statistiquement démontrée : il s'inscrit dans la continuité du réseau dense du TP02/TP03 et permet d'étudier le déploiement d'une non-linéarité ReLU dans une chaîne TensorFlow Lite Micro. La régression logistique reste une référence plus simple.

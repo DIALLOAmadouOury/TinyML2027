@@ -111,6 +111,11 @@ def convert(tf, model, representative=None):
     converter = tf.lite.TFLiteConverter.from_keras_model(model)
     if representative is not None:
         converter.optimizations = [tf.lite.Optimize.DEFAULT]
+        # Arduino_TensorFlowLite 2.4.0-ALPHA : les Dense du TP03
+        # utilisent une echelle de poids par tenseur, pas par canal.
+        if not hasattr(converter, "_experimental_disable_per_channel_quantization_for_dense_layers"):
+            raise RuntimeError("Convertisseur sans option de compatibilite Dense per-tensor")
+        converter._experimental_disable_per_channel_quantization_for_dense_layers = True
         def rep():
             for x in representative:
                 yield [x[None,:].astype(np.float32)]
@@ -146,6 +151,10 @@ def infer(tf, blob, x, quantized):
         assert inp["dtype"]==np.int8 and out["dtype"]==np.int8
         # Aucun tenseur de calcul float dans le modele INT8.
         assert not any(t["dtype"] in (np.float32,np.float64,np.float16) for t in i.get_tensor_details())
+        per_channel = [t["name"] for t in i.get_tensor_details()
+                       if len(t["quantization_parameters"]["scales"]) > 1]
+        if per_channel:
+            raise ValueError(f"Tenseurs per-channel incompatibles avec le contrat Arduino TP03 : {per_channel}")
         si,zi=qparams(inp); so,zo=qparams(out)
         raw=np.rint(x/si+zi)
         saturation=float(np.mean((raw<-128)|(raw>127)))
