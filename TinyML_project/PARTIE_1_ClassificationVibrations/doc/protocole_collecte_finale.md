@@ -1,5 +1,7 @@
 # Protocole de collecte définitive — Classification des vibrations
 
+> **Statut — protocole proposé, non réalisé.** La stratégie retenue est d'exploiter exclusivement les douze acquisitions P02 existantes, sans lancer cette campagne de 72 acquisitions. Voir [l'analyse d'entraînement exploratoire](analyse_entrainement_p02.md). Le protocole ci-dessous reste une proposition d'amélioration future.
+
 ## Objectif
 
 Constituer un dataset indépendant de l'étude pilote P02 pour entraîner puis évaluer un classifieur de quatre régimes vibratoires. Les acquisitions pilotes restent dans `2-Training/dataset/pilot/` ; elles ont servi à choisir le montage et les caractéristiques candidates.
