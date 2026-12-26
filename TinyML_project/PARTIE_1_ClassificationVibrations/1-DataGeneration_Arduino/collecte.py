@@ -26,7 +26,13 @@ parser.add_argument("--classe", required=True, choices=[
     "intermittent_rapide"
 ])
 
-parser.add_argument("--duree", type=float, default=10)
+parser.add_argument("--duree", type=float, default=None)
+parser.add_argument(
+    "--session",
+    choices=["s01", "s02", "s03", "s04", "s05", "s06"],
+    default=None,
+    help="Session de collecte definitive ; sans option, campagne pilote"
+)
 parser.add_argument("--port", default="COM4")
 
 parser.add_argument(
@@ -46,8 +52,16 @@ parser.add_argument(
 
 args = parser.parse_args()
 
+if args.duree is None:
+    args.duree = 20 if args.session else 10
+
 if not math.isfinite(args.duree) or args.duree <= 0:
     parser.error("La duree doit etre positive.")
+
+if args.session and args.duree != 20:
+    parser.error("La campagne definitive utilise 20 s utiles par essai.")
+if args.session and args.position != "p02":
+    parser.error("La campagne definitive utilise le montage p02.")
 
 FREQUENCE_NOMINALE = 119
 MARGE = 2
@@ -70,8 +84,12 @@ if len(recording_id) > 40:
 
 racine = (
     Path(__file__).resolve().parent.parent
-    / "2-Training" / "dataset" / "pilot"
+    / "2-Training" / "dataset"
 )
+if args.session:
+    racine = racine / "final" / args.session
+else:
+    racine = racine / "pilot"
 
 for nom in [
     "accepted",
@@ -80,6 +98,12 @@ for nom in [
     "previews"
 ]:
     (racine / nom).mkdir(parents=True, exist_ok=True)
+
+# Ne pas remplacer un essai valide : seuls les essais rejetes sont a refaire.
+if args.session:
+    prefixe = f"{args.classe}_{args.position}_r{args.essai:02d}_"
+    if any((racine / "accepted").glob(prefixe + "*.csv")):
+        parser.error(f"Cet essai est deja accepte dans la session {args.session}.")
 
 
 # ==================================================
@@ -107,6 +131,7 @@ def sauvegarder(fichier, donnees):
 
 print("\n========== PREPARATION ==========")
 
+print(f"Session : {args.session or 'pilot'}")
 print(f"Classe : {args.classe}")
 print(f"Position : {args.position}")
 print(f"Essai : {args.essai}/3")
