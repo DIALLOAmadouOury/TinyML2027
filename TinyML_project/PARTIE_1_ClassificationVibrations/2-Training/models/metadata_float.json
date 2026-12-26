@@ -1,0 +1,34 @@
+{
+  "window_samples": 470,
+  "hop_samples": 235,
+  "reference_hz": 117.5,
+  "envelope_block": 9,
+  "features": [
+    "rms_mg",
+    "mod_cv",
+    "crest"
+  ],
+  "classes": [
+    "repos",
+    "continu",
+    "intermittent_lent",
+    "intermittent_rapide"
+  ],
+  "mean": [
+    6.89732027053833,
+    0.3892868757247925,
+    3.0698118209838867
+  ],
+  "scale": [
+    4.2255048751831055,
+    0.32807686924934387,
+    1.5339890718460083
+  ],
+  "training_windows": 48,
+  "training_recordings": 12,
+  "parameters": 68,
+  "weights_fp32_bytes": 272,
+  "theoretical_weights_and_biases_int8_int32_bytes": 104,
+  "model_trained_on_all_p02": true,
+  "external_test": false
+}
