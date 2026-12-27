@@ -41,3 +41,15 @@ Le sketch utilise la bibliothèque Arduino_TensorFlowLite et l'IMU Arduino_LSM9D
 Après téléversement sur COM4, le port série à 115200 bauds accepte I (informations), R (test REPLAY), L (démarrer/arrêter l'inférence). Vérifier que le mode REPLAY passe avant d'activer LIVE. Placer les appareils sur le lit à environ 3 cm comme dans P02. Activer successivement les régimes repos, continu, intermittent lent, intermittent rapide et attendre au moins une fenêtre complète après chaque changement de mode avant d'interpréter le résultat. Des fenêtres de transition peuvent contenir plusieurs régimes.
 
 Conserver les sorties série, la taille compilée, la mémoire d'arène et les latences. La vidéo doit présenter le fonctionnement réel de la carte. Le premier firmware a été compilé et téléversé. Le premier REPLAY a échoué sur 6 vecteurs sur 8 en sortie du réseau malgré des codes d'entrée identiques ; le diagnostic et la correction de conversion sont décrits dans [diagnostic REPLAY](diagnostic_replay_p02.md). Le nouveau REPLAY et le LIVE restent à réaliser. Le firmware v02 utilise une extraction float32 optimisée, contrôlée hors ligne sur les 48 fenêtres ; elle vise à réduire le risque de lacunes observé en LIVE sur le premier binaire.
+
+## Validation LIVE guidée
+
+Le [script test_live.py](../3-Inference_Arduino/test_live.py) vérifie l'empreinte du modèle embarqué et le REPLAY, puis guide quatre essais : repos, continu, intermittent lent (1 s ON / 1 s OFF), intermittent rapide (0,2 s ON / 0,2 s OFF). Le téléphone est configuré manuellement avant chaque essai ; après confirmation, le programme affiche un compte à rebours, démarre le mode LIVE pendant 15 s par défaut et l'arrête. Les prédictions sont calculées exclusivement par Arduino ; Python compare les classes reçues aux consignes expérimentales, sans réentraîner de modèle ni collecter les accélérations brutes.
+
+```bash
+cd ~/TinyML2027
+PROJET="$HOME/TinyML2027_Final/TinyML_project/PARTIE_1_ClassificationVibrations"
+uv run python "$PROJET/3-Inference_Arduino/test_live.py" --port COM4
+```
+
+Une session crée un sous-dossier horodaté dans `doc/evidence_live/` avec le journal série, un CSV des décisions (y compris les fenêtres rejetées), un résumé JSON et un PNG de confusion/comptage. Les scores représentent le nombre de fenêtres correctement classées parmi les fenêtres valides ; les rejets et décisions incertaines sont comptés séparément. Ces fenêtres sont corrélées et ne constituent pas une estimation indépendante de généralisation. La session effective doit encore être réalisée sur la carte.
