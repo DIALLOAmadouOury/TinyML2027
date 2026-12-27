@@ -108,22 +108,46 @@ def keras_model(tf, p):
 
 
 def convert(tf, model, representative=None):
-    converter = tf.lite.TFLiteConverter.from_keras_model(model)
-    if representative is not None:
-        converter.optimizations = [tf.lite.Optimize.DEFAULT]
-        # Arduino_TensorFlowLite 2.4.0-ALPHA : les Dense du TP03
-        # utilisent une echelle de poids par tenseur, pas par canal.
-        if not hasattr(converter, "_experimental_disable_per_channel_quantization_for_dense_layers"):
-            raise RuntimeError("Convertisseur sans option de compatibilite Dense per-tensor")
-        converter._experimental_disable_per_channel_quantization_for_dense_layers = True
-        def rep():
-            for x in representative:
-                yield [x[None,:].astype(np.float32)]
-        converter.representative_dataset = rep
-        converter.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
-        converter.inference_input_type = tf.int8
-        converter.inference_output_type = tf.int8
-    return converter.convert()
+    if representative is None:
+        return tf.lite.TFLiteConverter.from_keras_model(model).convert()
+
+    def rep():
+        for x in representative:
+            yield [x[None,:].astype(np.float32)]
+
+    # Le runtime Arduino du TP03 exige une seule echelle par tenseur.
+    # TensorFlow 2.21 a laisse des poids MatMul per-channel avec le seul
+    # drapeau Dense : desactiver aussi globalement la quantification par canal.
+    errors = []
+    for new_quantizer in (True, False):
+        name = "MLIR" if new_quantizer else "legacy"
+        try:
+            converter = tf.lite.TFLiteConverter.from_keras_model(model)
+            converter.optimizations = [tf.lite.Optimize.DEFAULT]
+            if not hasattr(converter, "_experimental_disable_per_channel"):
+                raise RuntimeError("Option globale per-tensor absente")
+            converter._experimental_disable_per_channel = True
+            if hasattr(converter, "_experimental_disable_per_channel_quantization_for_dense_layers"):
+                converter._experimental_disable_per_channel_quantization_for_dense_layers = True
+            converter.experimental_new_quantizer = new_quantizer
+            converter.representative_dataset = rep
+            converter.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
+            converter.inference_input_type = tf.int8
+            converter.inference_output_type = tf.int8
+            blob = converter.convert()
+            it = interpreter(tf, blob)
+            per_channel = [t["name"] for t in it.get_tensor_details()
+                           if len(t["quantization_parameters"]["scales"]) > 1]
+            if per_channel:
+                raise ValueError(f"Tenseurs encore per-channel : {per_channel}")
+            assert it.get_input_details()[0]["dtype"] == np.int8
+            assert it.get_output_details()[0]["dtype"] == np.int8
+            print(f"CONVERSION INT8 PER-TENSOR OK ({name}) - {len(blob)} octets")
+            return blob
+        except Exception as exc:
+            errors.append(f"{name}: {exc}")
+            print(f"Conversion {name} refusee : {exc}")
+    raise RuntimeError("Aucune conversion INT8 per-tensor valide : " + " | ".join(errors))
 
 
 def interpreter(tf, blob):
