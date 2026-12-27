@@ -1,0 +1,67 @@
+{
+  "model_sha256": "ffa65750b689f4730a0c983aea2d8e5efae371348a64494dc0394a7ac4b8415f",
+  "duree_cible_s": 15,
+  "complet": true,
+  "erreur": null,
+  "classes_testees": [
+    "repos",
+    "continu",
+    "intermittent_lent",
+    "intermittent_rapide"
+  ],
+  "note_montage": "P02 : smartphone et Arduino sur le lit, distance environ 3 cm, sans contact",
+  "classes": [
+    {
+      "classe": "repos",
+      "termine": true,
+      "valides": 6,
+      "correctes": 6,
+      "incertaines": 0,
+      "fenetres_saturees": 0,
+      "invalides": 0,
+      "autres_erreurs": 0,
+      "accuracy_conditionnelle": 1.0,
+      "fs_moyenne": 117.52833333333332,
+      "proc_us_max": 2411
+    },
+    {
+      "classe": "continu",
+      "termine": true,
+      "valides": 6,
+      "correctes": 6,
+      "incertaines": 0,
+      "fenetres_saturees": 0,
+      "invalides": 0,
+      "autres_erreurs": 0,
+      "accuracy_conditionnelle": 1.0,
+      "fs_moyenne": 117.52666666666666,
+      "proc_us_max": 2384
+    },
+    {
+      "classe": "intermittent_lent",
+      "termine": true,
+      "valides": 6,
+      "correctes": 6,
+      "incertaines": 1,
+      "fenetres_saturees": 0,
+      "invalides": 0,
+      "autres_erreurs": 0,
+      "accuracy_conditionnelle": 1.0,
+      "fs_moyenne": 117.59166666666665,
+      "proc_us_max": 2418
+    },
+    {
+      "classe": "intermittent_rapide",
+      "termine": true,
+      "valides": 6,
+      "correctes": 6,
+      "incertaines": 0,
+      "fenetres_saturees": 0,
+      "invalides": 0,
+      "autres_erreurs": 0,
+      "accuracy_conditionnelle": 1.0,
+      "fs_moyenne": 117.58999999999999,
+      "proc_us_max": 2404
+    }
+  ]
+}

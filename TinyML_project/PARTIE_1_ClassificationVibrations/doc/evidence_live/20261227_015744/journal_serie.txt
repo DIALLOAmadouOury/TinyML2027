@@ -1,0 +1,37 @@
+# COMMANDE I
+# firmware=vibration_inference_v02 imu=LSM9DS1
+# model_sha256=ffa65750b689f4730a0c983aea2d8e5efae371348a64494dc0394a7ac4b8415f
+# model_bytes=2192 arena_size=8192 arena_used=788
+# imu_ok=oui odr_nominal_hz=119.00
+# window_samples=470 hop_samples=235
+# R=replay, L=live marche/arret, I=info
+# Identite du modele et IMU verifiees : ffa65750b689f4730a0c983aea2d8e5efae371348a64494dc0394a7ac4b8415f
+# COMMANDE R
+REPLAY debut
+nom,rms_mg,mod_cv,crest,dxq,dyq,classe,attendu,feat_us,invoke_us,statut
+repos_r01,1.475965,0.388287,3.128183,0,0,repos,repos,1065,121,OK
+repos_r03,1.497758,0.166278,2.030273,0,0,repos,repos,1065,150,OK
+continu_r01,5.005887,0.053720,1.408452,0,0,continu,continu,1094,138,OK
+continu_r03,4.666214,0.137268,1.723639,0,0,continu,continu,1065,121,OK
+intermittent_lent_r01,7.980650,0.968277,5.501215,0,0,intermittent_lent,intermittent_lent,1123,121,OK
+intermittent_lent_r03,8.702854,0.981341,5.571837,0,0,intermittent_lent,intermittent_lent,1094,121,OK
+intermittent_rapide_r01,11.898492,0.422212,2.649298,0,0,intermittent_rapide,intermittent_rapide,1110,121,OK
+intermittent_rapide_r03,12.684715,0.414594,2.960147,0,0,intermittent_rapide,intermittent_rapide,1066,148,OK
+REPLAY RESUME n=8 ok=8 feat_us_max=1123 invoke_us_max=150
+REPLAY STATUT OK
+# Montage : Support souple, distance environ 1 cm, sans contact
+# 
+========== TEST 1/1 : CONTINU ==========
+# Active la vibration CONTINUE (sans pause).
+# COMMANDE L
+LIVE debut (470 mesures, environ 4 s)
+# TEST EN COURS : continu. Ne touche plus au materiel pendant 15 s.
+LIVE continu repos=0.1211 continu=0.8789 intermittent_lent=0.0000 intermittent_rapide=0.0000 | rms_mg=3.469 cv=0.062 crest=1.967 fs=117.67 clipped=0 feat_us=996 invoke_us=121 proc_us=2421
+LIVE continu repos=0.0156 continu=0.9844 intermittent_lent=0.0000 intermittent_rapide=0.0000 | rms_mg=3.453 cv=0.058 crest=1.522 fs=117.49 clipped=0 feat_us=996 invoke_us=121 proc_us=2401
+LIVE continu repos=0.0117 continu=0.9883 intermittent_lent=0.0000 intermittent_rapide=0.0000 | rms_mg=3.516 cv=0.045 crest=1.517 fs=117.58 clipped=0 feat_us=997 invoke_us=121 proc_us=2376
+LIVE continu repos=0.0078 continu=0.9922 intermittent_lent=0.0000 intermittent_rapide=0.0000 | rms_mg=3.578 cv=0.038 crest=1.497 fs=117.57 clipped=0 feat_us=996 invoke_us=121 proc_us=2411
+LIVE continu repos=0.0078 continu=0.9922 intermittent_lent=0.0000 intermittent_rapide=0.0000 | rms_mg=3.598 cv=0.042 crest=1.446 fs=117.57 clipped=0 feat_us=995 invoke_us=121 proc_us=2403
+LIVE continu repos=0.0117 continu=0.9883 intermittent_lent=0.0000 intermittent_rapide=0.0000 | rms_mg=3.691 cv=0.054 crest=1.575 fs=117.58 clipped=0 feat_us=996 invoke_us=121 proc_us=2318
+# COMMANDE L
+LIVE fin
+# TEST TERMINE. Tu peux modifier ou arreter le vibreur.

@@ -1,0 +1,60 @@
+{
+  "model_sha256": "ffa65750b689f4730a0c983aea2d8e5efae371348a64494dc0394a7ac4b8415f",
+  "duree_cible_s": 15,
+  "complet": true,
+  "erreur": null,
+  "classes": [
+    {
+      "classe": "repos",
+      "termine": true,
+      "valides": 6,
+      "correctes": 6,
+      "incertaines": 0,
+      "fenetres_saturees": 0,
+      "invalides": 0,
+      "autres_erreurs": 0,
+      "accuracy_conditionnelle": 1.0,
+      "fs_moyenne": 117.52,
+      "proc_us_max": 2411
+    },
+    {
+      "classe": "continu",
+      "termine": true,
+      "valides": 6,
+      "correctes": 1,
+      "incertaines": 2,
+      "fenetres_saturees": 0,
+      "invalides": 0,
+      "autres_erreurs": 0,
+      "accuracy_conditionnelle": 0.16666666666666666,
+      "fs_moyenne": 117.57,
+      "proc_us_max": 2384
+    },
+    {
+      "classe": "intermittent_lent",
+      "termine": true,
+      "valides": 6,
+      "correctes": 6,
+      "incertaines": 0,
+      "fenetres_saturees": 2,
+      "invalides": 0,
+      "autres_erreurs": 0,
+      "accuracy_conditionnelle": 1.0,
+      "fs_moyenne": 117.54,
+      "proc_us_max": 2404
+    },
+    {
+      "classe": "intermittent_rapide",
+      "termine": true,
+      "valides": 6,
+      "correctes": 6,
+      "incertaines": 0,
+      "fenetres_saturees": 5,
+      "invalides": 0,
+      "autres_erreurs": 0,
+      "accuracy_conditionnelle": 1.0,
+      "fs_moyenne": 117.49166666666667,
+      "proc_us_max": 2420
+    }
+  ]
+}
