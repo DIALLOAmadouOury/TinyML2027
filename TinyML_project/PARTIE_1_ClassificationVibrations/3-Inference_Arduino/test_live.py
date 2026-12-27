@@ -59,16 +59,20 @@ def summarize(rows, completed):
     return result
 
 
-def save_results(out, rows, completed, sha, duration, error):
+def save_results(out, rows, completed, sha, duration, error, selected, note_montage):
     with (out/"predictions_live.csv").open("w",newline="",encoding="utf-8") as f:
         writer=csv.DictWriter(f,fieldnames=FIELDS)
         writer.writeheader(); writer.writerows(rows)
     summary=summarize(rows,completed)
     (out/"resume_live.json").write_text(json.dumps(dict(model_sha256=sha,duree_cible_s=duration,
-        complet=len(completed)==len(CLASSES) and error is None,erreur=error,classes=summary),
+        complet=set(completed)==set(selected) and error is None,erreur=error,classes_testees=selected,
+        note_montage=note_montage,classes=summary),
         ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("\n========== RESULTAT DU TEST LIVE ==========")
     for r in summary:
+        if r['classe'] not in selected:
+            print(f"{r['classe']:21s} : non testee")
+            continue
         print(f"{r['classe']:21s} : {r['correctes']}/{r['valides']} correctes, "
               f"{r['invalides']} invalides, {r['incertaines']} incertaines, "
               f"{r['fenetres_saturees']} avec saturation, traitement max={r['proc_us_max']} us")
@@ -97,7 +101,7 @@ def save_results(out, rows, completed, sha, duration, error):
         ax.bar(x+width,[r["invalides"]+r["autres_erreurs"] for r in summary],width,label="Rejetees / erreurs",color="#dc2626")
         ax.set(xticks=x,xticklabels=names,ylabel="Nombre de decisions",title="Toutes les decisions observees")
         ax.legend(fontsize=8);ax.grid(axis="y",alpha=.2)
-        fig.suptitle("Validation LIVE sur carte — " + ("session complete" if len(completed)==4 and error is None else "session partielle"))
+        fig.suptitle("Validation LIVE sur carte — " + ("test termine" if set(completed)==set(selected) and error is None else "test interrompu"))
         fig.tight_layout(); fig.savefig(out/"validation_live.png",dpi=150,bbox_inches="tight")
         plt.close(fig)
     except ImportError as exc:
@@ -108,7 +112,10 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port",default="COM4")
     parser.add_argument("--duree",type=float,default=15)
+    parser.add_argument("--classe",choices=CLASSES,help="Tester uniquement un regime")
+    parser.add_argument("--note-montage",default="P02 nominal, distance environ 3 cm",help="Conditions du montage pour le journal")
     args=parser.parse_args()
+    selected=[args.classe] if args.classe else CLASSES
     if not 8<=args.duree<=60:
         parser.error("Duree de test entre 8 et 60 secondes.")
     import serial
@@ -161,8 +168,9 @@ def main():
                     send("R") # arrete un eventuel LIVE et verifie les vecteurs
                     verdict=wait_for(lambda line:line.startswith("REPLAY STATUT"),on_line=print)
                     if verdict!="REPLAY STATUT OK": raise RuntimeError(verdict)
-                    for i,c in enumerate(CLASSES,1):
-                        note(f"\n========== TEST {i}/4 : {c.upper()} ==========")
+                    note("Montage : "+args.note_montage)
+                    for i,c in enumerate(selected,1):
+                        note(f"\n========== TEST {i}/{len(selected)} : {c.upper()} ==========")
                         note(INSTRUCTIONS[c])
                         input("Quand le motif est stable et le montage immobile, appuie sur ENTREE...")
                         for n in (3,2,1): print(f"Debut dans {n}...",flush=True);time.sleep(1)
@@ -195,7 +203,7 @@ def main():
             error=str(exc) or type(exc).__name__
             note("TEST INTERROMPU : "+error)
         finally:
-            save_results(out,rows,completed,sha,args.duree,error)
+            save_results(out,rows,completed,sha,args.duree,error,selected,args.note_montage)
     if error: raise SystemExit(1)
 
 
