@@ -1,6 +1,6 @@
-# Choix du modèle et préparation de la quantification INT8
+# Choix du modèle et quantification INT8
 
-> **Mise à jour après le premier essai sur carte :** les résultats INT8 ci-dessous correspondent au modèle initial quantifié par canal. Le REPLAY embarqué a révélé une divergence de sortie (2/8 vecteurs conformes) malgré des entrées INT8 identiques. Une conversion par tenseur pour les couches denses, comme au TP03, est préparée ; les mesures de quantification et de REPLAY doivent être reproduites avant validation finale. Voir [diagnostic REPLAY](diagnostic_replay_p02.md).
+La première conversion par canal a provoqué des écarts sur la carte. La conversion finale par tenseur a été vérifiée sur le fichier TFLite et validée par REPLAY (8/8). Voir le [diagnostic](diagnostic_replay_p02.md).
 
 ## Architecture et justification
 
@@ -38,7 +38,7 @@ La conversion a été exécutée sur le poste de travail avec TensorFlow 2.21.0.
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 1 | 1,000 | 1,000 | 1,000 / 1,000 | 0 | 0,003778 | 0,000969 | 4,17 % |
 | 2 | 1,000 | 1,000 | 1,000 / 1,000 | 0 | 0,003758 | 0,000959 | 0 % |
-| 3 | 1,000 | 1,000 | 1,000 / 1,000 | 0 | 0,003820 | 0,000916 | 2,08 % |
+| 3 | 1,000 | 1,000 | 1,000 / 1,000 | 0 | 0,003820 | 0,000901 | 2,08 % |
 
 Les 48 prédictions hors pli sont correctes dans les deux formats. L'erreur maximale hors pli reste inférieure à un pas de sortie INT8 (1/256). Trois des 144 valeurs d'entrée sont saturées sur l'ensemble des plis (2,08 %), sans changement de classe observé. La saturation correspond à des valeurs hors de la plage de calibration ; elle devra être surveillée lors de l'inférence réelle. Le jeu de données étant le même corpus pilote que celui de l'étude de faisabilité, ces résultats ne constituent pas une mesure de généralisation externe.
 
@@ -46,7 +46,7 @@ Les 48 prédictions hors pli sont correctes dans les deux formats. L'erreur maxi
 
 Les [métriques par pli](validation_mlp_int8.csv) et [prédictions individuelles](predictions_mlp_int8.csv) sont conservées.
 
-## Modèle final et taille Flash
+## Modèle final et taille du fichier
 
 Le modèle destiné au déploiement a été réentraîné et calibré sur les 48 fenêtres disponibles. Les paramètres de quantification du modèle final sont :
 
@@ -58,15 +58,15 @@ Le modèle destiné au déploiement a été réentraîné et calibré sur les 48
 | Indicateur | FP32 | INT8 |
 |---|---:|---:|
 | Octets théoriques des paramètres | 272 | 104 |
-| Taille du fichier TFLite final | 2 064 | 2 432 |
+| Taille du fichier TFLite final | 2 064 | 2 192 |
 
-Le fichier INT8 est donc plus volumineux de 368 octets (+17,8 %), malgré la réduction des paramètres de 61,8 %. Le faible nombre de paramètres rend les surcoûts du format (notamment les annotations et échelles de quantification) significatifs ; la taille du fichier ne correspond pas à la RAM de l'interpréteur ni à l'occupation Flash totale du firmware. La comparaison sur carte doit mesurer l'arène, les ressources compilées et les latences.
+Le fichier INT8 est donc plus volumineux de 128 octets (+6,2 %), malgré la réduction des paramètres de 61,8 %. Le faible nombre de paramètres rend les surcoûts du format (notamment les annotations et échelles de quantification) significatifs ; la taille du fichier ne correspond pas à la RAM de l'interpréteur ni à l'occupation Flash totale du firmware. Les mesures d'arène et de latence figurent dans le [rapport de déploiement](deploiement_vibrations.md).
 
 ![Comparaison des tailles et performances FP32/INT8](figures/15_taille_performance_quantification.png)
 
 Sur les fenêtres utilisées pour l'entraînement final et la calibration, aucun changement de classe ni saturation d'entrée n'est observé et l'erreur maximale de probabilité vaut 0,003842. Ces éléments constituent un contrôle de cohérence du modèle final, pas un test externe.
 
-Le modèle final [FP32](../2-Training/models/model_float32.tflite), le modèle final [INT8](../2-Training/models/model_int8.tflite), les [métadonnées](../2-Training/models/metadata_int8.json) et les en-têtes C++ [modèle](../2-Training/models/model_data.h) et [configuration](../2-Training/models/model_config.h) sont disponibles. Le fichier INT8 contient les opérateurs FULLY_CONNECTED (version 4) et SOFTMAX (version 2).
+Le modèle final [FP32](../2-Training/models/model_float32.tflite), le modèle final [INT8](../2-Training/models/model_int8.tflite), les [métadonnées](../2-Training/models/metadata_int8.json) et les en-têtes C++ [modèle](../2-Training/models/model_data.h) et [configuration](../2-Training/models/model_config.h) sont disponibles. Le réseau utilise les opérateurs FULLY_CONNECTED et SOFTMAX.
 
 ## Reproduction
 
@@ -75,4 +75,4 @@ cd ~/TinyML2027
 uv run python "$HOME/TinyML2027_Final/TinyML_project/PARTIE_1_ClassificationVibrations/2-Training/quantification_vibrations.py"
 ```
 
-Le firmware, la concordance sur le microcontrôleur et la validation de la classification en temps réel sont traités dans le [protocole de déploiement](deploiement_vibrations.md). Aucun résultat embarqué n'est encore revendiqué.
+Le firmware, la concordance sur le microcontrôleur et la validation de la classification en temps réel sont traités dans le [protocole de déploiement](deploiement_vibrations.md). La concordance et les essais LIVE ont été validés sur la carte réelle.
