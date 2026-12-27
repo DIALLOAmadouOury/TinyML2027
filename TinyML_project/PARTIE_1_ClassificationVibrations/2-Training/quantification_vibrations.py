@@ -107,6 +107,75 @@ def keras_model(tf, p):
     return model
 
 
+def serialized_per_channel(blob):
+    # Inspecter les metadonnees stockees, non les tenseurs transformes par XNNPACK.
+    from tensorflow.lite.python import schema_py_generated as schema
+    model = schema.Model.GetRootAsModel(blob, 0)
+    names = []
+    for g in range(model.SubgraphsLength()):
+        graph = model.Subgraphs(g)
+        for j in range(graph.TensorsLength()):
+            t = graph.Tensors(j)
+            q = t.Quantization()
+            if q is not None and q.ScaleLength() > 1:
+                names.append(t.Name().decode("utf-8"))
+    return names
+
+
+def requantize_dense_per_tensor(blob, keras_model):
+    # Repli explicite si le convertisseur laisse de vrais poids per-channel.
+    # Les activations conservent leurs echelles calibrees sur le pli train.
+    import flatbuffers
+    from tensorflow.lite.python import schema_py_generated as schema
+    model = schema.ModelT.InitFromObj(schema.Model.GetRootAsModel(blob, 0))
+    if len(model.subgraphs) != 1:
+        raise ValueError("Repli limite au MLP a un sous-graphe.")
+    graph = model.subgraphs[0]
+    dense_ops = [op for op in graph.operators
+                 if max(model.operatorCodes[op.opcodeIndex].builtinCode,
+                        model.operatorCodes[op.opcodeIndex].deprecatedBuiltinCode)
+                 == schema.BuiltinOperator.FULLY_CONNECTED]
+    if len(dense_ops)!=2:
+        raise ValueError("Repli limite aux deux couches Dense du MLP.")
+    weights=keras_model.get_weights()
+    if len(weights)!=4:
+        raise ValueError("Poids Keras inattendus")
+    for j,op in enumerate(dense_ops):
+        if len(op.inputs)!=3:
+            raise ValueError("Dense sans trois tenseurs")
+        inp,w,b=[graph.tensors[int(k)] for k in op.inputs]
+        if w.type!=schema.TensorType.INT8 or b.type!=schema.TensorType.INT32:
+            raise ValueError("Poids/biais non entiers")
+        if len(inp.quantization.scale)!=1:
+            raise ValueError("Activation non per-tensor")
+        raw_w=np.asarray(weights[2*j],dtype=np.float32).T
+        raw_b=np.asarray(weights[2*j+1],dtype=np.float32)
+        if tuple(w.shape)!=raw_w.shape or tuple(b.shape)!=raw_b.shape:
+            raise ValueError("Forme Dense incompatible")
+        w_scale=np.float32(max(float(np.max(np.abs(raw_w)))/127,1e-12))
+        b_scale=np.float32(float(inp.quantization.scale[0])*float(w_scale))
+        w_codes=np.clip(np.rint(raw_w.astype(np.float64)/w_scale),-127,127).astype(np.int8)
+        b_codes=np.rint(raw_b.astype(np.float64)/b_scale)
+        if not np.all(np.abs(b_codes)<=np.iinfo(np.int32).max):
+            raise ValueError("Biais hors plage int32")
+        b_codes=b_codes.astype("<i4")
+        for t,scale,codes in [(w,w_scale,w_codes),(b,b_scale,b_codes)]:
+            if model.buffers[t.buffer].data is None or len(model.buffers[t.buffer].data)!=codes.nbytes:
+                raise ValueError("Buffer Dense inattendu")
+            model.buffers[t.buffer].data=np.frombuffer(codes.tobytes(),dtype=np.uint8).copy()
+            t.quantization.scale=np.array([scale],dtype=np.float32)
+            t.quantization.zeroPoint=np.array([0],dtype=np.int64)
+            t.quantization.quantizedDimension=0
+            t.quantization.min=None
+            t.quantization.max=None
+    builder=flatbuffers.Builder(4096)
+    builder.Finish(model.Pack(builder),file_identifier=b"TFL3")
+    result=bytes(builder.Output())
+    if serialized_per_channel(result):
+        raise ValueError("Requantification par tenseur incomplete")
+    return result
+
+
 def convert(tf, model, representative=None):
     if representative is None:
         return tf.lite.TFLiteConverter.from_keras_model(model).convert()
@@ -119,6 +188,7 @@ def convert(tf, model, representative=None):
     # TensorFlow 2.21 a laisse des poids MatMul per-channel avec le seul
     # drapeau Dense : desactiver aussi globalement la quantification par canal.
     errors = []
+    raw_candidate = None
     for new_quantizer in (True, False):
         name = "MLIR" if new_quantizer else "legacy"
         try:
@@ -135,11 +205,11 @@ def convert(tf, model, representative=None):
             converter.inference_input_type = tf.int8
             converter.inference_output_type = tf.int8
             blob = converter.convert()
-            it = interpreter(tf, blob)
-            per_channel = [t["name"] for t in it.get_tensor_details()
-                           if len(t["quantization_parameters"]["scales"]) > 1]
+            per_channel = serialized_per_channel(blob)
             if per_channel:
-                raise ValueError(f"Tenseurs encore per-channel : {per_channel}")
+                raw_candidate = blob
+                raise ValueError(f"Tenseurs encore per-channel dans le fichier : {per_channel}")
+            it = interpreter(tf, blob)
             assert it.get_input_details()[0]["dtype"] == np.int8
             assert it.get_output_details()[0]["dtype"] == np.int8
             print(f"CONVERSION INT8 PER-TENSOR OK ({name}) - {len(blob)} octets")
@@ -147,15 +217,24 @@ def convert(tf, model, representative=None):
         except Exception as exc:
             errors.append(f"{name}: {exc}")
             print(f"Conversion {name} refusee : {exc}")
+    if raw_candidate is not None:
+        blob=requantize_dense_per_tensor(raw_candidate,model)
+        it=interpreter(tf,blob)
+        assert it.get_input_details()[0]["dtype"]==np.int8
+        assert it.get_output_details()[0]["dtype"]==np.int8
+        print(f"CONVERSION INT8 PER-TENSOR OK (requantification Dense explicite) - {len(blob)} octets")
+        return blob
     raise RuntimeError("Aucune conversion INT8 per-tensor valide : " + " | ".join(errors))
 
 
 def interpreter(tf, blob):
     try:
-        from ai_edge_litert.interpreter import Interpreter
+        from ai_edge_litert.interpreter import Interpreter, OpResolverType
     except ImportError:
         Interpreter = tf.lite.Interpreter
-    i = Interpreter(model_content=blob, num_threads=1)
+        OpResolverType = tf.lite.experimental.OpResolverType
+    i = Interpreter(model_content=blob, num_threads=1,
+                    experimental_op_resolver_type=OpResolverType.BUILTIN_REF)
     i.allocate_tensors()
     return i
 
@@ -175,8 +254,7 @@ def infer(tf, blob, x, quantized):
         assert inp["dtype"]==np.int8 and out["dtype"]==np.int8
         # Aucun tenseur de calcul float dans le modele INT8.
         assert not any(t["dtype"] in (np.float32,np.float64,np.float16) for t in i.get_tensor_details())
-        per_channel = [t["name"] for t in i.get_tensor_details()
-                       if len(t["quantization_parameters"]["scales"]) > 1]
+        per_channel = serialized_per_channel(blob)
         if per_channel:
             raise ValueError(f"Tenseurs per-channel incompatibles avec le contrat Arduino TP03 : {per_channel}")
         si,zi=qparams(inp); so,zo=qparams(out)

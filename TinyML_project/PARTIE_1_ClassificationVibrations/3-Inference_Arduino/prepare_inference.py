@@ -13,7 +13,7 @@ TRAIN=ROOT/"2-Training"
 MODELS=TRAIN/"models"
 SKETCH=ROOT/"3-Inference_Arduino"/"vibration_inference"
 sys.path.insert(0,str(TRAIN))
-from quantification_vibrations import features, CLASSES, FEATURES, N, BLOCK
+from quantification_vibrations import features, CLASSES, FEATURES, N, BLOCK, interpreter, serialized_per_channel
 
 
 def cfloat(x):
@@ -28,17 +28,11 @@ def main():
     assert meta["int8_tflite_bytes"]==len(blob)
     model_header=(MODELS/"model_data.h").read_text()
     assert bytes(int(h,16) for h in re.findall(r"0x([0-9a-fA-F]{2})\b",model_header))==blob
-    try:
-        from ai_edge_litert.interpreter import Interpreter
-    except ImportError:
-        import tensorflow as tf
-        Interpreter = tf.lite.Interpreter
-    interp=Interpreter(model_content=blob,num_threads=1)
-    interp.allocate_tensors()
-    per_channel = [t["name"] for t in interp.get_tensor_details()
-                   if len(t["quantization_parameters"]["scales"]) > 1]
+    import tensorflow as tf
+    per_channel = serialized_per_channel(blob)
     if per_channel:
         raise ValueError(f"Modele Dense per-channel non compatible avec le contrat TP03 : {per_channel}. Relancer la quantification.")
+    interp=interpreter(tf,blob)
     inp,out=interp.get_input_details()[0],interp.get_output_details()[0]
     assert inp["dtype"]==np.int8 and out["dtype"]==np.int8
     assert tuple(inp["shape"])==(1,3) and tuple(out["shape"])==(1,4)
