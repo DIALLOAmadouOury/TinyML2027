@@ -36,9 +36,9 @@
   "output_scale": 0.00390625,
   "output_zero_point": -128,
   "fp32_tflite_bytes": 2064,
-  "int8_tflite_bytes": 2432,
+  "int8_tflite_bytes": 2192,
   "calibration_windows": 48,
   "final_training_prediction_changes": 0,
-  "final_training_max_probability_error": 0.0038421154022216797,
+  "final_training_max_probability_error": 0.0038422346115112305,
   "final_training_saturation": 0.0
 }
