@@ -17,7 +17,7 @@ Vibreur → Accéléromètre 3 axes → Fenêtrage → Caractéristiques
 
 ## 2. Montage expérimental et définition des classes
 
-Le matériel utilisé se limite à une Arduino Nano 33 BLE Sense originale (IMU LSM9DS1), un Samsung Galaxy A06 et un ordinateur pour l'acquisition et l'entraînement.
+Le matériel utilisé se limite à une Arduino Nano 33 BLE Sense originale (IMU LSM9DS1), un smartphone et un ordinateur pour l'acquisition et l'entraînement.
 
 ### Choix du support
 
