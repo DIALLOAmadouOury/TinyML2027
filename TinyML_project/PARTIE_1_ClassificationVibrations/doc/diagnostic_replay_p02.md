@@ -37,3 +37,9 @@ Le script de conversion active l'option `_experimental_disable_per_channel_quant
 Le modèle doit être reconverti, les métriques et figures régénérées, les en-têtes et vecteurs de référence recréés à partir du nouveau fichier INT8, puis le sketch recompilé et téléversé. Le mode LIVE n'est pas validé tant que le nouveau REPLAY n'a pas confirmé la concordance.
 
 Le résultat de la correction et les nouvelles mesures seront ajoutés après exécution sur le poste et la carte.
+
+## Deuxième observation : ancien modèle et lacunes en LIVE
+
+Un nouvel essai a affiché encore 2 432 octets et les mêmes écarts de sortie que le premier REPLAY ; cela indique que le modèle corrigé n'a probablement pas été intégré au binaire exécuté. La vérification de la nouvelle conversion et le téléversement restent nécessaires. Le firmware v02 affiche désormais l'empreinte SHA-256 du modèle générée pendant la préparation pour vérifier l'identité du fichier embarqué.
+
+Lors d'un essai LIVE exploratoire avec le premier modèle (non validé), les fenêtres valides alternaient avec des fenêtres rejetées pour cadence/lacune. Le prétraitement prenait environ 13,5–13,7 ms, soit plus que les ~8,5 ms entre mesures IMU. Cela peut expliquer les pertes pendant le calcul synchrone. La fonction de caractéristiques a été réécrite en float32 avec centrage relatif à la première mesure et variance stable de Welford ; le seuil de qualité n'a pas été relâché. Sur PC, les 48 fenêtres ont donné des écarts absolus maximaux de 3,82e-6 mg (RMS), 1,20e-7 (CV), 2,39e-6 (crête), et aucun changement des codes INT8 avec la calibration initiale. La latence et la concordance sur le microcontrôleur doivent être mesurées de nouveau ; aucune accélération embarquée n'est encore revendiquée.

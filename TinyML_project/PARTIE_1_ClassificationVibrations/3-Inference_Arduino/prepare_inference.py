@@ -1,6 +1,7 @@
 """Prepare le sketch Arduino a partir du vrai modele INT8 et de 8 fenetres P02."""
 from pathlib import Path
 import json
+import hashlib
 import re
 import shutil
 import sys
@@ -79,6 +80,9 @@ def main():
     SKETCH.mkdir(parents=True,exist_ok=True)
     for name in ("model_data.h","model_config.h"): shutil.copyfile(MODELS/name,SKETCH/name)
     (SKETCH/"golden.h").write_text("\n".join(lines)+"\n",encoding="utf-8")
+    sha = hashlib.sha256(blob).hexdigest()
+    (SKETCH/"model_identity.h").write_text(f'#pragma once\nconstexpr char kModelSha256[] = "{sha}";\n',encoding="utf-8")
+    print("SHA256 modele :", sha)
     print(f"PREPARATION OK : {len(records)} vecteurs, {len(blob)} octets, sketch {SKETCH}")
 
 if __name__=="__main__":

@@ -3,37 +3,43 @@
 #include <math.h>
 #include "model_config.h"
 
-// Identique au pretraitement Python : centrage de chaque axe, somme
-// quadratique vectorielle, blocs RMS disjoints de 9, dernier bloc ignore.
+// Meme pretraitement qu'en Python. Calcul float32 adapte au Cortex-M4F.
+// Soustraire la premiere mesure avant le calcul de moyenne evite de
+// sommer la gravite statique (~1 g) au lieu des petites fluctuations.
 struct VibrationFeatures { float rms_mg, mod_cv, crest; };
 inline VibrationFeatures computeFeatures(const float xyz[kWindowSamples][3]) {
-  double mean[3] = {0,0,0};
+  const float ref[3] = {xyz[0][0],xyz[0][1],xyz[0][2]};
+  float mean[3] = {0,0,0};
   for (int i=0;i<kWindowSamples;++i)
-    for (int j=0;j<3;++j) mean[j] += xyz[i][j];
+    for (int j=0;j<3;++j) mean[j] += xyz[i][j]-ref[j];
   for (int j=0;j<3;++j) mean[j] /= kWindowSamples;
-  double sum=0, peak=0, blockSum=0, envSum=0, envSq=0;
+  float sum=0, peak=0, blockSum=0, envMean=0, envM2=0;
   int blocks=0;
   for (int i=0;i<kWindowSamples;++i) {
-    double p=0;
+    float p=0;
     for (int j=0;j<3;++j) {
-      const double v=static_cast<double>(xyz[i][j])-mean[j];
+      const float v=(xyz[i][j]-ref[j])-mean[j];
       p+=v*v;
     }
     sum+=p;
     if (p>peak) peak=p;
     blockSum+=p;
     if ((i+1)%kEnvelopeBlock==0) {
-      const double env=sqrt(blockSum/kEnvelopeBlock);
-      envSum+=env; envSq+=env*env; ++blocks; blockSum=0;
+      const float env=sqrtf(blockSum/kEnvelopeBlock);
+      // Welford : variance de population stable, sans soustraction de grands carres.
+      ++blocks;
+      const float delta=env-envMean;
+      envMean += delta/blocks;
+      envM2 += delta*(env-envMean);
+      blockSum=0;
     }
   }
-  const double rms=sqrt(sum/kWindowSamples);
-  const double mu=envSum/blocks;
-  const double variance=envSq/blocks-mu*mu;
+  const float rms=sqrtf(sum/kWindowSamples);
+  const float var=envM2/blocks;
   VibrationFeatures f;
-  f.rms_mg=static_cast<float>(1000*rms);
-  f.mod_cv=static_cast<float>(sqrt(variance>0?variance:0)/(mu>1e-12?mu:1e-12));
-  f.crest=static_cast<float>(sqrt(peak)/(rms>1e-12?rms:1e-12));
+  f.rms_mg=1000.0f*rms;
+  f.mod_cv=sqrtf(var>0?var:0)/(envMean>1e-12f?envMean:1e-12f);
+  f.crest=sqrtf(peak)/(rms>1e-12f?rms:1e-12f);
   return f;
 }
 #endif

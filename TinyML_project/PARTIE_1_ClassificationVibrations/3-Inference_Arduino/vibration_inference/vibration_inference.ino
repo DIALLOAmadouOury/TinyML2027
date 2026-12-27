@@ -7,6 +7,7 @@
 #include "tensorflow/lite/schema/schema_generated.h"
 #include "model_config.h"
 #include "model_data.h"
+#include "model_identity.h"
 #include "features.h"
 #include "prediction.h"
 #include "golden.h"
@@ -93,7 +94,8 @@ static bool featureClose(float actual,float expected) {
 }
 
 static void printInfo() {
-  Serial.print("# firmware=vibration_inference imu="); Serial.println(kImuName);
+  Serial.print("# firmware=vibration_inference_v02 imu="); Serial.println(kImuName);
+  Serial.print("# model_sha256="); Serial.println(kModelSha256);
   Serial.print("# model_bytes="); Serial.print(g_model_int8_len);
   Serial.print(" arena_size="); Serial.print(kArenaSize);
   if (!init_error) { Serial.print(" arena_used="); Serial.println(static_cast<unsigned long>(interpreter->arena_used_bytes())); }
@@ -175,10 +177,12 @@ static void liveStep() {
   ++since_last;
   if(filled<kWindowSamples||since_last<kHopSamples) return;
   since_last=0;
+  const uint32_t proc_start=micros();
   float fs=0;
   if(!snapshot(fs)) { Serial.println("LIVE fenetre_invalide (cadence/lacune)");return; }
   const Prediction r=classifyWindow(window_xyz);
   if(!r.ok) { Serial.println("ERREUR Invoke");return; }
+  const uint32_t proc_us=micros()-proc_start;
   Serial.print("LIVE ");Serial.print(kLabels[r.label]);
   if(r.p[r.label]<kMinConfidence)Serial.print(" (incertain)");
   for(int c=0;c<4;++c) {Serial.print(' ');Serial.print(kLabels[c]);Serial.print('=');Serial.print(r.p[c],4);}
@@ -188,7 +192,8 @@ static void liveStep() {
   Serial.print(" fs=");Serial.print(fs,2);
   Serial.print(" clipped=");Serial.print(r.clipped);
   Serial.print(" feat_us=");Serial.print(r.feat_us);
-  Serial.print(" invoke_us=");Serial.println(r.invoke_us);
+  Serial.print(" invoke_us=");Serial.print(r.invoke_us);
+  Serial.print(" proc_us=");Serial.println(proc_us);
 }
 
 void setup() {
