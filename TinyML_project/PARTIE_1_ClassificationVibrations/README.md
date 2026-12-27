@@ -13,7 +13,7 @@ Identifier quatre régimes de vibration à partir de l'accéléromètre d'une Ar
 | Intermittent lent | 1 s ON / 1 s OFF |
 | Intermittent rapide | 200 ms ON / 200 ms OFF |
 
-[Illustration des régimes](doc/figures/09_regimes_vibratoires.png).
+![Illustration des quatre régimes vibratoires](doc/figures/09_regimes_vibratoires.png)
 
 ## Acquisition et apprentissage
 
@@ -22,6 +22,10 @@ Le corpus P02 contient 12 acquisitions utiles de 10 s (trois par classe), à env
 ![Comparaison des caractéristiques](doc/figures/10_caracteristiques_fenetres.png)
 
 Le MLP 3–8–4 comporte 68 paramètres. Il a été choisi dans la continuité du TP03, même si la régression logistique obtient le même score sur ce corpus. La validation croisée sépare les acquisitions entières entre apprentissage et évaluation pour éviter les fuites entre fenêtres chevauchantes. Les modèles FP32 et INT8 classent correctement les 48 fenêtres hors pli (F1 macro = 1). Le modèle final INT8 par tenseur occupe 2 192 octets, contre 2 064 octets pour le FP32 ; les métadonnées expliquent le surcoût malgré la réduction des paramètres.
+
+![Architecture du MLP 3–8–4](doc/figures/13_architecture_mlp.png)
+
+![Comparaison des tailles et performances FP32/INT8](doc/figures/15_taille_performance_quantification.png)
 
 ## Déploiement et résultats
 
