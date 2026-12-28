@@ -28,6 +28,14 @@
 <div class="actions"><button type="button" class="secondary" id="cloudRefresh">Actualiser le dataset et la carte</button><a class="link" href="https://studio.edgeimpulse.com/studio/1201334/acquisition/training" target="_blank" rel="noopener">Data acquisition ↗</a></div>
 <p class="status" id="cloudStatus" role="status"></p>
 </section>
+<section aria-labelledby="syncTitle">
+<h2 id="syncTitle">Diagnostic du démarrage réel</h2>
+<p class="muted">Le guide normal suit un chronomètre calculé à l’envoi de la demande, pas le démarrage physique. Ce test observe les événements Studio pendant une acquisition temporaire de 10 s (<strong>test_sync</strong>), sans modifier les six classes.</p>
+<div class="actions"><button type="button" id="syncStart" disabled>Lancer le test de synchronisation</button></div>
+<p class="status" id="syncStatus" role="status">Attendre la connexion de la carte.</p>
+<textarea id="syncLog" readonly hidden aria-label="Événements de synchronisation Studio" style="width:100%;min-height:180px;margin-top:12px;font:12px/1.5 monospace"></textarea>
+<p class="small">Le journal ne contient pas la clé API, le jeton WebSocket, ni l'audio. Copier son contenu après le test.</p>
+</section>
 <section aria-labelledby="pilotTitle">
 <h2 id="pilotTitle">Collecte automatique — Arduino</h2>
 <div class="settings">
@@ -181,7 +189,7 @@ idle();save();
 
 /* Studio extension: acquisition distante et contrôle, sans stockage de la clé ni fichier audio sur disque. */
 const STUDIO="https://studio.edgeimpulse.com", PROJECT=1201334;
-let connection=null, cloudBusy=false, pilotDevice=null, pilotBusy=false, pilotUsed=false, review=null, reviewBusy=false, reviewUrl=null;
+let connection=null, cloudBusy=false, pilotDevice=null, pilotBusy=false, pilotUsed=false, review=null, reviewBusy=false, reviewUrl=null, syncBusy=false;
 const PILOT_LABEL="pilot_resistance", PILOT_LENGTH=10000, PILOT_DEVICE="04:a1:65:1b:03:ca";
 function requestStudioKey(){
  return new Promise((resolve,reject)=>{
@@ -261,7 +269,7 @@ async function cloudDevices(){
  }).join(" | ");
 }
 async function cloudRefresh(){
- if(cloudBusy||pilotBusy||reviewBusy)return;cloudBusy=true;pilotDevice=null;updatePilotButton();el("cloudRefresh").disabled=true;
+ if(cloudBusy||pilotBusy||reviewBusy||syncBusy)return;cloudBusy=true;pilotDevice=null;updatePilotButton();el("cloudRefresh").disabled=true;
  el("cloudStatus").textContent="Lecture du dataset en cours…";cloudTable();
  try{
   if(!connection)connection=await connectCloud();
@@ -282,7 +290,8 @@ const autoLabel=el("autoLabel"),autoSplit=el("autoSplit");
 for(const [id,title] of LABELS){const option=document.createElement("option");option.value=id;option.textContent=title;autoLabel.appendChild(option);}
 function updatePilotButton(){
  const ready=connection?.role==="admin"&&pilotDevice!==null;
- const blocked=cloudBusy||pilotBusy||pilotUsed||!!review||reviewBusy||!!run||!!pending;
+ const blocked=cloudBusy||pilotBusy||pilotUsed||!!review||reviewBusy||!!run||!!pending||syncBusy;
+ el("syncStart").disabled=!ready||cloudBusy||syncBusy||pilotBusy||reviewBusy||!!run||!!pending;
  el("pilotStart").disabled=!ready||blocked;
  autoLabel.disabled=blocked;autoSplit.disabled=blocked;
  if(!pilotUsed&&!pilotBusy&&!review&&!reviewBusy&&el("pilotStage").dataset.finished!=="yes"){
@@ -327,7 +336,7 @@ function finishReview(text){
  updatePilotButton();
 }
 async function startPilot(){
- if(pilotBusy||pilotUsed||cloudBusy||reviewBusy||review||run||pending||connection?.role!=="admin"||!pilotDevice)return;
+ if(pilotBusy||pilotUsed||cloudBusy||reviewBusy||review||run||pending||syncBusy||connection?.role!=="admin"||!pilotDevice)return;
  const target=autoLabel.value,category=autoSplit.value;
  if(!LABELS.some(x=>x[0]===target)||!["training","testing"].includes(category))return;
  const words=target==="unknown"?[...pickUnknown(),...pickUnknown()].slice(0,6):Array(6).fill(textFor(target));
@@ -456,6 +465,101 @@ async function manualReview(){
  }catch(e){el("reviewStatus").textContent=e.message;}
  finally{setReviewBusy(false);await cloudRefresh();}
 }
+
+/* Read-only observation of the project Studio socket (not the device management socket). */
+function safeEvent(event){
+ if(!Array.isArray(event)||typeof event[0]!=="string")return null;
+ const safeName=/^[a-zA-Z][a-zA-Z0-9_:.\-]{0,80}$/;
+ const sensitive=/token|secret|key|auth|password|credential|signature|cookie|jwt|url|user|email/i;
+ function summarize(v,depth=0){
+  if(v===null||typeof v==="boolean"||typeof v==="number")return v;
+  if(typeof v==="string"){
+   const normal=v.toLowerCase();
+   if(/^(sampling|sample|started|finished|complete|completed|success|error|failed|failure|processing|reading|uploading|uploaded|ready|idle|busy|pending|running|done|stopped|connected|disconnected|accepted|sampling started|sampling finished|sample started|sample finished|sample processing|sample reading|sample uploading|sample uploaded)$/.test(normal))return v;
+   return "[texte masqué]";
+  }
+  if(depth>3)return "[objet]";
+  if(Array.isArray(v))return v.slice(0,8).map(x=>summarize(x,depth+1));
+  if(typeof v==="object"){const result={};for(const [k,val] of Object.entries(v).slice(0,30))if(safeName.test(k)&&!sensitive.test(k)&&!["__proto__","constructor","prototype"].includes(k))result[k]=summarize(val,depth+1);return result;}
+  return "[masqué]";
+ }
+ return {name:safeName.test(event[0])&&!sensitive.test(event[0])?event[0]:"[événement masqué]",data:event.slice(1,5).map(x=>summarize(x))};
+}
+function syncLine(text){
+ const log=el("syncLog");log.hidden=false;
+ const time=new Date().toLocaleTimeString("fr-FR");
+ const line="["+time+"] "+text;
+ if(log.value.length<30000)log.value+=(log.value?"\n":"")+line;
+ log.scrollTop=log.scrollHeight;
+}
+function makeObserver(token,version,onEvent){
+ return new Promise((resolve,reject)=>{
+  const ws=new WebSocket("wss://studio.edgeimpulse.com/socket.io/?token="+encodeURIComponent(token)+"&EIO="+version+"&transport=websocket");
+  let ready=false,ping=null;
+  const clear=()=>{clearTimeout(timer);if(ping!==null)clearInterval(ping);};
+  const timer=setTimeout(()=>{if(!ready){clear();ws.close();reject(Error("Connexion socket non confirmée (EIO "+version+")."));}},8500);
+  ws.addEventListener("message",e=>{
+   if(typeof e.data!=="string")return;
+   const packet=e.data;
+   if(packet.startsWith("0")){
+    try{
+     const info=JSON.parse(packet.slice(1));
+     if(version===4)ws.send("40");
+     else if(Number.isFinite(info.pingInterval)){ping=setInterval(()=>{if(ws.readyState===1)ws.send("2");},Math.max(1000,info.pingInterval-1000));}
+    }catch(_){}
+    return;
+   }
+   if(packet.startsWith("2")){if(ws.readyState===1)ws.send("3"+packet.slice(1));return;}
+   if(packet.startsWith("40")){
+    if(!ready){ready=true;clearTimeout(timer);syncLine("Socket authentifié (EIO "+version+").");resolve({close:()=>{clear();ws.close();}});}
+    return;
+   }
+   if(packet.startsWith("42")){
+    const bracket=packet.indexOf("[");if(bracket<0)return;
+    try{const parsed=safeEvent(JSON.parse(packet.slice(bracket)));if(parsed)onEvent(parsed);}catch(_){}
+   }
+  });
+  ws.addEventListener("error",()=>{if(!ready){clear();ws.close();reject(Error("Socket indisponible (EIO "+version+")."));}});
+  ws.addEventListener("close",()=>{clear();if(!ready)reject(Error("Socket fermé avant authentification (EIO "+version+")."));else syncLine("Socket fermé.");});
+ });
+}
+async function startSyncTest(){
+ if(syncBusy||cloudBusy||pilotBusy||reviewBusy||run||pending||connection?.role!=="admin"||!pilotDevice)return;
+ syncBusy=true;lock(true);el("cancel").disabled=true;el("cloudRefresh").disabled=true;el("syncStart").disabled=true;
+ el("syncLog").value="";el("syncLog").hidden=false;
+ let socket=null,sendTime=null,said=false,cueTimer=null;
+ try{
+  el("syncStatus").textContent="Vérification de la carte et ouverture de l'observateur…";
+  await cloudDevices();if(!pilotDevice)throw Error("Carte non disponible.");
+  const baseline=await cloudCount("training"),old=new Set(baseline.entries.map(s=>String(s.id)));
+  const response=await studioGet(PROJECT+"/socket-token",connection.key);
+  const token=response.token?.socketToken;if(typeof token!=="string"||!token)throw Error("Jeton WebSocket indisponible.");
+  const onEvent=event=>{const delta=sendTime===null?"avant demande":((performance.now()-sendTime)/1000).toFixed(2)+" s";syncLine(delta+" | "+event.name+" "+JSON.stringify(event.data));};
+  try{socket=await makeObserver(token,4,onEvent);}catch(e){syncLine(e.message+" Essai du protocole EIO 3.");socket=await makeObserver(token,3,onEvent);}
+  for(let n=3;n>0;n--){el("syncStatus").textContent="Prêt — début dans "+n+" s. Compter à voix haute dès le signal.";await pause(1000);}
+  sendTime=performance.now();said=true;syncLine("0.00 s | Demande start-sampling envoyée ; durée 10 s.");
+  const cue=()=>{const t=(performance.now()-sendTime)/1000;el("syncStatus").textContent=t<30?"PARLER — compter à voix haute, environ un nombre/seconde ("+Math.ceil(30-t)+" s).":"STOP — attendre le fichier et les événements de transfert."};
+  cue();cueTimer=setInterval(cue,200);
+  const ack=await studioGet(PROJECT+"/device/"+encodeURIComponent(pilotDevice.id)+"/start-sampling",connection.key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({label:"test_sync",lengthMs:10000,category:"training",intervalMs:0.0625,sensor:pilotDevice.sensor})});
+  if(ack.success!==true)throw Error("Demande non confirmée.");
+  syncLine(((performance.now()-sendTime)/1000).toFixed(2)+" s | Réponse API : demande acceptée"+(typeof ack.id==="number"?" ; id "+ack.id:"")+".");
+  await pause(Math.max(0,30000-(performance.now()-sendTime)));clearInterval(cueTimer);cueTimer=null;cue();
+  const deadline=performance.now()+150000;
+  while(performance.now()<deadline){
+   const data=await cloudCount("training");const created=data.entries.filter(s=>s.label==="test_sync"&&!old.has(String(s.id)));
+   if(created.length===1){syncLine(((performance.now()-sendTime)/1000).toFixed(2)+" s | Fichier confirmé, ID "+created[0].id);el("syncStatus").textContent="Test terminé. Copier le journal et écouter test_sync dans Studio.";return;}
+   if(created.length>1)throw Error("Plusieurs nouveaux fichiers test_sync : vérifier Studio.");
+   await pause(2500);
+  }
+  throw Error("Fichier non confirmé dans le délai.");
+ }catch(e){syncLine("Erreur : "+e.message);el("syncStatus").textContent=e.message+(said?" Vérifier Studio avant de retenter.":" Aucun ordre de capture envoyé.");}
+ finally{
+  if(cueTimer!==null)clearInterval(cueTimer);if(socket)socket.close();
+  syncBusy=false;lock(false);el("cloudRefresh").disabled=false;await cloudRefresh();
+ }
+}
+el("syncStart").addEventListener("click",startSyncTest);
+
 el("pilotStart").dataset.ready="yes";
 el("pilotStart").addEventListener("click",startPilot);
 el("reviewListen").addEventListener("click",listenReview);
