@@ -16,6 +16,18 @@
 <div><h1>Acquisition audio guidée</h1><p class="muted">TinyML · Arduino Nano 33 BLE Sense · PDM 16 kHz</p></div>
 <a class="link" href="https://studio.edgeimpulse.com/studio/1201334" target="_blank" rel="noopener">Ouvrir Edge Impulse ↗</a>
 </header>
+<section aria-labelledby="cloudTitle">
+<h2 id="cloudTitle">Connexion au projet Edge Impulse</h2>
+<p id="cloudAuth" role="status">Connexion à Studio…</p>
+<p id="cloudDevice" class="muted" role="status">Carte : vérification en attente.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Label</th><th class="num">Apprentissage (Studio)</th><th class="num">Test (Studio)</th></tr></thead>
+<tbody id="cloudRows"></tbody>
+</table></div>
+<p class="small" style="margin-top:10px">Ces chiffres comptent les fichiers présents dans Studio, avant ou après découpage. Un enregistrement de 10 s compte pour un seul fichier tant qu’il n’est pas découpé. Ils ne mesurent pas la qualité des clips.</p>
+<div class="actions"><button type="button" class="secondary" id="cloudRefresh">Actualiser le dataset et la carte</button><a class="link" href="https://studio.edgeimpulse.com/studio/1201334/acquisition/training" target="_blank" rel="noopener">Data acquisition ↗</a></div>
+<p class="status" id="cloudStatus" role="status"></p>
+</section>
 <section>
 <h2>Préparer l’enregistrement</h2>
 <div class="settings">
@@ -27,7 +39,7 @@
 <li>Disposer les deux fenêtres côte à côte. Cliquer sur <strong>Start sampling</strong> dans Edge Impulse, puis sur <strong>Lancer le guide</strong> quand l’acquisition débute.</li>
 <li>Suivre les indications visuelles, sans toucher ni déplacer la carte.</li>
 </ol>
-<p class="small" style="margin-top:9px">Le guide ne déclenche pas l’Arduino : l’acquisition et l’envoi restent gérés par Edge Impulse. Le chronométrage est synchronisé manuellement. Aucun bip, aucune donnée audio, aucune clé API.</p>
+<p class="small" style="margin-top:9px">Le guide ne déclenche pas l’Arduino : l’acquisition et l’envoi restent gérés par Edge Impulse. Le chronométrage est synchronisé manuellement. Aucun bip ni fichier audio local. La clé de lecture est transmise par Studio et conservée uniquement en mémoire.</p>
 </section>
 <section>
 <div class="panel">
@@ -56,17 +68,18 @@
 <div class="metric" id="goal">0 / 40</div>
 <p class="muted" id="description">Prononcer le mot affiché pendant chaque créneau vert.</p>
 <p class="small">Objectif initial : 40 clips d’apprentissage et 10 clips de test par classe. Réserver les acquisitions entières à un seul jeu avant découpage.</p>
-<p class="small">Les compteurs sont déclaratifs : ils ne lisent pas le dataset Edge Impulse.</p>
+<p class="small">Ces compteurs de validation sont déclaratifs ; le tableau Studio ci-dessus indique les fichiers réellement présents.</p>
 </aside>
 </div>
 </section>
 <section>
-<h2>Suivi des six classes</h2>
+<h2>Clips contrôlés manuellement</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>Classe</th><th class="num">Apprentissage / 40</th><th class="num">Test / 10</th></tr></thead>
 <tbody id="rows"></tbody>
 </table></div>
-<div class="footer"><button class="secondary" id="export" type="button">Exporter le suivi CSV</button><button class="secondary danger" id="reset" type="button">Réinitialiser les compteurs</button></div>
+<div class="footer"><button class="secondary" id="export" type="button">Afficher le suivi CSV</button><button class="secondary danger" id="reset" type="button">Réinitialiser les compteurs</button></div>
+<textarea id="csvOutput" aria-label="Suivi CSV à copier" readonly hidden style="width:100%;margin-top:12px;min-height:110px"></textarea>
 <p class="status" id="storageStatus" role="status"></p>
 </section>
 </main>
@@ -133,9 +146,106 @@ el("validate").addEventListener("click",()=>{
 el("reject").addEventListener("click",()=>{pending=null;idle();el("status").textContent="Aucun clip comptabilisé. Retirer les clips rejetés du dataset Edge Impulse si nécessaire."});
 label.addEventListener("change",()=>{idle();el("status").textContent="";});
 split.addEventListener("change",()=>{idle();el("status").textContent="";});
-el("reset").addEventListener("click",()=>{if(run||pending)return;if(confirm("Effacer uniquement le suivi local ? Le dataset Edge Impulse ne sera pas modifié.")){records=[];save();idle();el("status").textContent="Compteurs réinitialisés.";}});
-el("export").addEventListener("click",()=>{const csv=["date_iso,classe,jeu,clips_valides",...records.map(r=>[r.date,r.label,r.split,r.clips].join(","))].join("\n")+"\n";const u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=u;a.download="suivi_acquisition_audio.csv";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+el("reset").addEventListener("click",()=>{if(run||pending)return;if(el("reset").dataset.confirm!=="yes"){el("reset").dataset.confirm="yes";el("reset").textContent="Confirmer la réinitialisation";el("storageStatus").textContent="Seul le suivi local sera effacé. Cliquer à nouveau pour confirmer.";return;}delete el("reset").dataset.confirm;el("reset").textContent="Réinitialiser les compteurs";records=[];save();idle();el("status").textContent="Compteurs réinitialisés.";});
+el("export").addEventListener("click",()=>{const csv=["date_iso,classe,jeu,clips_valides",...records.map(r=>[r.date,r.label,r.split,r.clips].join(","))].join("\n")+"\n";const out=el("csvOutput");out.hidden=false;out.value=csv;out.focus();out.select();});
 idle();save();
+
+/* Studio extension: lecture seule, sans stockage de la clé ni téléchargement audio. */
+const STUDIO="https://studio.edgeimpulse.com", PROJECT=1201334;
+let connection=null, cloudBusy=false;
+function requestStudioKey(){
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{window.removeEventListener("message",receive);reject(new Error("Studio ne répond pas. Rouvrir l’extension depuis Studio."));},10000);
+  function receive(event){
+   if(event.source!==window.parent||event.origin!==STUDIO||event.data?.type!=="set_api_key"||typeof event.data.apiKey!=="string"||!event.data.apiKey.startsWith("ei_"))return;
+   clearTimeout(timer);window.removeEventListener("message",receive);resolve(event.data.apiKey);
+  }
+  window.addEventListener("message",receive);
+  window.parent.postMessage({type:"REQUEST_API_KEY"},STUDIO);
+ });
+}
+async function studioGet(path,key){
+ const response=await fetch(STUDIO+"/v1/api/"+path,{headers:{"x-api-key":key},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)});
+ if(response.status===401)throw new Error("Clé expirée ou refusée : recharger l’extension dans Studio (401).");
+ if(response.status===403)throw new Error("Accès refusé pour ce rôle (403).");
+ if(!response.ok)throw new Error("Erreur Studio "+response.status+".");
+ const body=await response.json();if(body.success===false)throw new Error("Studio a refusé la requête.");
+ return body;
+}
+async function connectCloud(){
+ if(window.parent===window)throw new Error("Ouvrir Acquisition guidée TinyML dans Studio, pas directement dans un onglet local.");
+ const context=new URLSearchParams(location.search);
+ if(context.has("studioHost")&&new URL(context.get("studioHost")).origin!==STUDIO)throw new Error("Origine Studio non autorisée.");
+ if(context.has("projectId")&&Number(context.get("projectId"))!==PROJECT)throw new Error("Ce guide est réservé au projet TinyML Audio.");
+ const key=await requestStudioKey();
+ const info=await studioGet("projects/api-key-info",key);
+ if(Number(info.projectId)!==PROJECT)throw new Error("La clé ne correspond pas au projet TinyML Audio.");
+ return {key,role:String(info.role??"non indiqué")};
+}
+function cloudTable(counts={}){
+ const rows=el("cloudRows");rows.replaceChildren();
+ for(const [id] of LABELS){
+  const tr=document.createElement("tr");
+  for(const [i,v] of [id,counts.training?.[id]??"—",counts.testing?.[id]??"—"].entries()){
+   const td=document.createElement("td");td.textContent=v;if(i)td.className="num";tr.appendChild(td);
+  }rows.appendChild(tr);
+ }
+}
+async function cloudCount(splitName){
+ const counts=Object.fromEntries(LABELS.map(([id])=>[id,0]));
+ let offset=0,total=null;
+ const seen=new Set();
+ do{
+  const query=new URLSearchParams({category:splitName,limit:"100",offset:String(offset)});
+  const page=await studioGet(PROJECT+"/raw-data?"+query,connection.key);
+  if(!Array.isArray(page.samples)||!Number.isInteger(page.totalCount)||page.totalCount<0)throw new Error("Format dataset inattendu.");
+  if(total!==null&&total!==page.totalCount)throw new Error("Dataset modifié pendant la lecture. Actualiser.");
+  total=page.totalCount;
+  if(!page.samples.length&&offset<total)throw new Error("Lecture incomplète du dataset.");
+  for(const sample of page.samples){
+   if(sample.id==null||seen.has(sample.id))throw new Error("Pagination incohérente. Actualiser.");
+   seen.add(sample.id);
+   if(typeof sample.label!=="string"&&sample.label!==null)throw new Error("Format label inattendu.");
+   if(Object.hasOwn(counts,sample.label))counts[sample.label]++;
+  }
+  offset+=page.samples.length;
+  if(offset>total)throw new Error("Dataset modifié pendant la lecture. Actualiser.");
+ }while(offset<total);
+ return {counts,total};
+}
+async function cloudDevices(){
+ const response=await studioGet(PROJECT+"/devices",connection.key);
+ if(!Array.isArray(response.devices))throw new Error("Format de liste des appareils inattendu.");
+ const devices=response.devices.filter(d=>/nano.*33.*ble|arduino.*nano/i.test([d.name,d.deviceType].join(" "))||d.sensors?.some(s=>/microphone/i.test(s.name??"")));
+ if(!devices.length){el("cloudDevice").textContent="Carte : aucun appareil audio identifié dans Studio ("+response.devices.length+" appareil(s) enregistré(s)).";return;}
+ el("cloudDevice").textContent=devices.map(d=>{
+  const connected=d.remoteMgmtMode!=null?d.remoteMgmtMode==="ingestion":d.remote_mgmt_connected===true;
+  const mic=d.sensors?.find(s=>/microphone/i.test(s.name??""));
+  const rate=mic?.frequencies?.some(f=>Number(f)===16000);
+  return (d.name||d.deviceType||"Appareil")+" — "+(connected?"connecté en acquisition distante":"non disponible en acquisition distante")+
+   " ; "+(mic?(rate?"microphone 16 kHz proposé":"microphone détecté, fréquence 16 kHz non confirmée"):"microphone non déclaré");
+ }).join(" | ");
+}
+async function cloudRefresh(){
+ if(cloudBusy)return;cloudBusy=true;el("cloudRefresh").disabled=true;
+ el("cloudStatus").textContent="Lecture du dataset en cours…";cloudTable();
+ try{
+  if(!connection)connection=await connectCloud();
+  el("cloudAuth").textContent="Projet TinyML Audio connecté — rôle : "+connection.role+".";
+  el("cloudDevice").textContent="Carte : vérification…";
+  const [training,testing,devices]=await Promise.allSettled([cloudCount("training"),cloudCount("testing"),cloudDevices()]);
+  cloudTable({training:training.value?.counts,testing:testing.value?.counts});
+  if(devices.status==="rejected")el("cloudDevice").textContent="Carte : état non vérifié. "+devices.reason.message;
+  const status=[];
+  for(const [name,result] of [["Apprentissage",training],["Test",testing]])status.push(name+" : "+(result.status==="fulfilled"?result.value.total+" fichier(s) au total":result.reason.message));
+  el("cloudStatus").textContent=status.join(" | ")+" — "+new Date().toLocaleTimeString("fr-FR");
+ }catch(error){connection=null;el("cloudAuth").textContent="Connexion non établie. "+error.message;el("cloudDevice").textContent="Carte : état non vérifié.";el("cloudStatus").textContent="Aucun chiffre Studio confirmé.";}
+ finally{cloudBusy=false;el("cloudRefresh").disabled=false;}
+}
+el("cloudRefresh").addEventListener("click",cloudRefresh);
+cloudTable();cloudRefresh();
+if(window.parent!==window&&typeof ResizeObserver==="function")new ResizeObserver(()=>window.parent.postMessage({type:"IFRAME_HEIGHT",height:document.body.scrollHeight},STUDIO)).observe(document.body);
+
 </script>
 </body>
 </html>
