@@ -1,0 +1,10 @@
+event,temps_depuis_demande_s
+start_sampling,0.00
+api_acceptation,0.15
+sampling_request_received,0.27
+sampling_started,43.08
+sampling_reading,53.19
+sampling_uploading,94.29
+new_file_training,95.12
+sampling_finished,95.19
+confirmation_fichier,97.09

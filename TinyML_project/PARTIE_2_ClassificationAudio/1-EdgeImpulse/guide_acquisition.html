@@ -30,7 +30,7 @@
 </section>
 <section aria-labelledby="syncTitle">
 <h2 id="syncTitle">Diagnostic du démarrage réel</h2>
-<p class="muted">Le guide normal suit un chronomètre calculé à l’envoi de la demande, pas le démarrage physique. Ce test observe les événements Studio pendant une acquisition temporaire de 10 s (<strong>test_sync</strong>), sans modifier les six classes.</p>
+<p class="muted">Le diagnostic historique observe les événements Studio pendant une acquisition temporaire de 10 s (<strong>test_sync</strong>), sans modifier les six classes.</p>
 <div class="actions"><button type="button" id="syncStart" disabled>Lancer le test de synchronisation</button></div>
 <p class="status" id="syncStatus" role="status">Attendre la connexion de la carte.</p>
 <textarea id="syncLog" readonly hidden aria-label="Événements de synchronisation Studio" style="width:100%;min-height:180px;margin-top:12px;font:12px/1.5 monospace"></textarea>
@@ -42,7 +42,7 @@
 <div><label for="autoLabel">Classe à enregistrer</label><select id="autoLabel"></select></div>
 <div><label for="autoSplit">Jeu de données (conservé après découpage)</label><select id="autoSplit"><option value="training">Apprentissage</option><option value="testing">Test indépendant</option></select></div>
 </div>
-<p class="muted" style="margin-top:12px">Capture réelle : 10 s à 16 kHz. Prononcer le mot affiché une fois par créneau vert. Le guide dure 15 s pour couvrir la latence. Pour noise, ne pas parler. Le fichier est d’abord contrôlé puis découpé avant de poursuivre.</p>
+<p class="muted" style="margin-top:12px">Capture réelle : 10 s à 16 kHz. Attendre le signal vert, même si la préparation dure plusieurs dizaines de secondes. Prononcer le mot affiché une fois par créneau vert. Le guide attend maintenant le signal de démarrage réel envoyé par Studio, puis affiche quatre créneaux sur 10 s. Pour noise, ne pas parler. Le fichier est d’abord contrôlé puis découpé avant de poursuivre.</p>
 <div id="pilotStage" class="stage" style="min-height:110px;margin-bottom:12px" aria-live="polite">
 <span id="pilotPhase" class="muted">EN ATTENTE DE LA CARTE</span><div id="pilotCue" class="cue" style="font-size:clamp(22px,3vw,34px)">Acquisition</div>
 </div>
@@ -245,7 +245,7 @@ async function cloudCount(splitName){
    seen.add(sample.id);
    if(typeof sample.label!=="string"&&sample.label!==null)throw new Error("Format label inattendu.");
    if(Object.hasOwn(counts,sample.label))counts[sample.label]++;
-   const entry={id:sample.id,filename:sample.filename??sample.name??null,label:sample.label};entries.push(entry);
+   const entry={id:sample.id,filename:sample.filename??sample.name??null,label:sample.label,totalLengthMs:sample.totalLengthMs??null,frequency:sample.frequency??null,valuesCount:sample.valuesCount??null};entries.push(entry);
    if(sample.label===PILOT_LABEL)pilotSamples.push(entry);
   }
   offset+=page.samples.length;
@@ -305,9 +305,9 @@ function pilotView(phase,cue,style=""){
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function captureCue(labelValue,t,words){
  if(labelValue==="noise")return ["BRUIT AMBIANT","Ne pas parler","pause"];
- const i=Math.min(words.length-1,Math.floor(t/2.5));
- if(t%2.5>=1.5)return ["PAUSE","Silence","pause"];
- return ["PRONONCER UNE FOIS — "+(i+1),words[i],"speak"];
+ const i=SLOTS.findIndex(([a,b])=>t>=a&&t<b);
+ if(i<0)return ["PAUSE — "+Math.max(0,10-t).toFixed(1)+" s","Silence","pause"];
+ return ["PRONONCER — "+(i+1)+"/4",words[i],"speak"];
 }
 function clearAudio(){
  if(reviewUrl){URL.revokeObjectURL(reviewUrl);reviewUrl=null;}
@@ -321,11 +321,11 @@ function setReviewBusy(value){
  el("cloudRefresh").disabled=value;updatePilotButton();
 }
 function selectedSegments(){return review?.segments?.filter((s,i)=>el("segmentRows").querySelector('[data-index="'+i+'"]')?.checked)??[];}
-function showReview(sample,labelValue,category,elapsed){
- review={sample,label:labelValue,category,segments:[],submitted:false};
+function showReview(sample,labelValue,category,elapsed,sync){
+ review={sample,label:labelValue,category,segments:[],submitted:false,sync};
  el("reviewPanel").hidden=false;el("reviewSegments").hidden=false;
  el("segmentRows").replaceChildren();el("reviewConfirm").checked=false;
- el("reviewInfo").textContent="ID "+sample.id+" — "+(sample.filename??labelValue)+" ; "+category+" ; délai total "+elapsed.toFixed(1)+" s.";
+ el("reviewInfo").textContent="ID "+sample.id+" — "+(sample.filename??labelValue)+" ; "+category+" ; délai total "+elapsed.toFixed(1)+" s. "+(Number.isFinite(sample.totalLengthMs)?"Durée réelle "+(sample.totalLengthMs/1000).toFixed(3)+" s. ":"")+(Number.isFinite(sample.frequency)?sample.frequency+" Hz. ":"")+(sync?.startDelay!=null?"Démarrage à "+sync.startDelay.toFixed(2)+" s. ":"Démarrage non confirmé. ")+(sync?.readingDelay!=null?"Lecture à "+sync.readingDelay.toFixed(2)+" s.":"");
  el("reviewStatus").textContent=labelValue==="noise"?"Écouter le bruit, puis effectuer le découpage fixe dans Studio.":"Écouter le fichier puis demander à Edge Impulse de proposer les segments.";
  el("reviewFind").disabled=labelValue==="noise";el("reviewApply").disabled=true;
  updatePilotButton();
@@ -335,51 +335,122 @@ function finishReview(text){
  pilotView("PRÊT POUR LA SUITE","Choisir le prochain lot","finished");el("pilotStatus").textContent=text;
  updatePilotButton();
 }
+
+/* Exact request-id correlation. Studio's sampling-started event is the only cue trigger. */
+function makeSamplingState(){
+ return {requestId:null,early:[],startedAt:null,readingAt:null,finishedAt:null,stage:"waiting",progress:null,lost:false};
+}
+function acceptSamplingEvent(state,event,at){
+ const name=event.name;
+ if(!state.requestId){
+  if(typeof name==="string"&&/^sampling-[a-z-]+-\d+$/.test(name)&&state.early.length<120)state.early.push({event,at});
+  return false;
+ }
+ const match=typeof name==="string"&&name.match(/^sampling-(request-received|started|reading|uploading|finished)-(\d+)$/);
+ if(!match||match[2]!==state.requestId||state.lost||state.stage==="finished")return false;
+ const phase=match[1];
+ if(phase==="request-received"){if(state.stage==="waiting")state.stage="received";else return false;}
+ if(phase==="started"){
+  if(state.startedAt!==null||state.readingAt!==null||state.stage==="uploading")return false;
+  state.startedAt=at;state.stage="sampling";
+ }
+ if(phase==="reading"){
+  if(state.stage==="uploading")return false;
+  if(state.readingAt===null)state.readingAt=at;
+  state.stage="reading";
+  const progress=event.data?.[0]?.progressPercentage;
+  if(Number.isFinite(progress))state.progress=Math.max(state.progress??0,Math.min(100,Math.max(0,progress)));
+ }
+ if(phase==="uploading")state.stage="uploading";
+ if(phase==="finished"){state.stage="finished";state.finishedAt=at;}
+ return true;
+}
+function setSamplingId(state,id){
+ if(!/^\d+$/.test(String(id)))throw Error("Référence d’acquisition manquante ou invalide.");
+ state.requestId=String(id);const queued=state.early;state.early=[];
+ for(const item of queued)acceptSamplingEvent(state,item.event,item.at);
+}
 async function startPilot(){
  if(pilotBusy||pilotUsed||cloudBusy||reviewBusy||review||run||pending||syncBusy||connection?.role!=="admin"||!pilotDevice)return;
+ if(document.hidden){el("pilotStatus").textContent="Garder l’extension visible pendant toute l’acquisition.";return;}
  const target=autoLabel.value,category=autoSplit.value;
  if(!LABELS.some(x=>x[0]===target)||!["training","testing"].includes(category))return;
- const words=target==="unknown"?[...pickUnknown(),...pickUnknown()].slice(0,6):Array(6).fill(textFor(target));
+ const words=target==="unknown"?pickUnknown():Array(4).fill(textFor(target));
+ const state=makeSamplingState();
  pilotBusy=true;lock(true);el("cancel").disabled=true;el("cloudRefresh").disabled=true;delete el("pilotStage").dataset.finished;
- let sent=false,timer=null;
+ let sent=false,timer=null,socket=null,sendTime=null,hiddenDuring=false;
+ const visibility=()=>{if(document.hidden&&state.stage==="sampling")hiddenDuring=true;};
+ document.addEventListener("visibilitychange",visibility);
+ function tick(){
+  if(sendTime===null)return;
+  const now=performance.now(),elapsed=(now-sendTime)/1000;
+  if(state.lost&&state.stage!=="finished"){pilotView("CONNEXION PERDUE","Ne plus parler","pause");return;}
+  if(state.stage==="waiting"||state.stage==="received"){
+   pilotView("PRÉPARATION — "+elapsed.toFixed(1)+" s","Attendre le signal vert","pause");
+   return;
+  }
+  if(state.stage==="sampling"){
+   if(document.hidden)hiddenDuring=true;
+   const t=Math.max(0,(now-state.startedAt)/1000);
+   if(t<10)pilotView(...captureCue(target,t,words));
+   else pilotView("FIN DU GUIDE","Silence — attendre le transfert","pause");
+   return;
+  }
+  if(state.stage==="reading"){pilotView("ACQUISITION TERMINÉE","Transfert "+(state.progress!=null?Math.round(state.progress)+" %":"en cours"),"finished");return;}
+  if(state.stage==="uploading"){pilotView("STOP — ENVOI","Envoi vers Edge Impulse","finished");return;}
+  if(state.stage==="finished"){pilotView("STOP — FICHIER EN COURS DE VÉRIFICATION","Vérification Studio","finished");return;}
+ }
  try{
   pilotView("PRÉPARATION","Rester silencieux");
-  el("pilotStatus").textContent="Vérification de la carte et du dataset…";
+  el("pilotStatus").textContent="Vérification de la carte et ouverture des événements Studio…";
   await cloudDevices();
   if(!pilotDevice)throw new Error("La carte n’est plus disponible à distance.");
   const baseline=await cloudCount(category);
   const oldIds=new Set(baseline.entries.map(s=>String(s.id)));
-  for(let n=3;n>0;n--){pilotView("PRÉPARATION","Début dans "+n);await pause(1000);}
-  const device=pilotDevice,started=performance.now();
-  function tick(){
-   const t=(performance.now()-started)/1000;
-   if(t<15)pilotView(...captureCue(target,t,words));
-   else pilotView("STOP","Envoi et vérification","finished");
-  }
-  tick();timer=setInterval(tick,120);
+  const response=await studioGet(PROJECT+"/socket-token",connection.key);
+  const token=response.token?.socketToken;if(typeof token!=="string"||!token)throw Error("Jeton WebSocket indisponible.");
+  const onEvent=event=>{const accepted=acceptSamplingEvent(state,event,performance.now());if(accepted)tick();};
+  const socketLost=()=>{if(state.stage!=="finished"){state.lost=true;tick();}};
+  const noLog=()=>{};
+  try{socket=await makeObserver(token,4,onEvent,noLog,socketLost);}catch(e){socket=await makeObserver(token,3,onEvent,noLog,socketLost);}
+  if(state.lost)throw Error("Connexion WebSocket perdue avant la capture.");
+  for(let n=3;n>0;n--){pilotView("PRÉPARATION","Demande dans "+n);await pause(1000);}
+  if(state.lost)throw Error("Connexion WebSocket perdue avant la capture.");
+  const device=pilotDevice;sendTime=performance.now();tick();timer=setInterval(tick,100);
   sent=true;pilotUsed=true;
   const ack=await studioGet(PROJECT+"/device/"+encodeURIComponent(device.id)+"/start-sampling",connection.key,{
    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({label:target,lengthMs:PILOT_LENGTH,category,intervalMs:1000/16000,sensor:device.sensor})
   });
   if(ack.success!==true)throw new Error("Demande non confirmée par Studio.");
-  el("pilotStatus").textContent="Demande acceptée"+(ack.id!=null?" (réf. "+String(ack.id)+")":"")+".";
-  await pause(Math.max(0,15000-(performance.now()-started)));
-  clearInterval(timer);timer=null;pilotView("STOP","Recherche du fichier","finished");
-  const deadline=performance.now()+150000;
+  setSamplingId(state,ack.id);tick();
+  el("pilotStatus").textContent="Demande acceptée (réf. "+state.requestId+"). Le guide attend sampling-started ; ne parler que pendant les créneaux verts.";
+  while(state.stage!=="finished"&&!state.lost&&performance.now()-sendTime<240000){
+   if(state.startedAt===null&&state.readingAt===null&&state.stage!=="uploading"&&performance.now()-sendTime>120000)break;
+   await pause(150);
+  }
+  if(timer!==null){clearInterval(timer);timer=null;}
+  const sync={startDelay:state.startedAt===null?null:(state.startedAt-sendTime)/1000,readingDelay:state.readingAt===null?null:(state.readingAt-sendTime)/1000,finishedDelay:state.finishedAt===null?null:(state.finishedAt-sendTime)/1000,hiddenDuring};
+  if(state.stage!=="finished"){
+   pilotView("STOP — ÉTAT NON CONFIRMÉ","Vérifier Studio","pause");
+   throw Error("Le flux d’événements n’a pas confirmé la fin. Vérifier le fichier et la carte dans Studio.");
+  }
+  pilotView("STOP","Recherche du fichier","finished");
+  const deadline=performance.now()+60000;
   while(performance.now()<deadline){
    const snapshot=await cloudCount(category);
    const added=snapshot.entries.filter(s=>s.label===target&&!oldIds.has(String(s.id)));
    if(added.length===1){
-    const sample=added[0],elapsed=(performance.now()-started)/1000;
+    const sample=added[0],elapsed=(performance.now()-sendTime)/1000;
+    const validSync=sync.startDelay!==null&&sync.readingDelay!==null&&!hiddenDuring;
     pilotView("FICHIER REÇU","Contrôler le lot","finished");
-    el("pilotStatus").textContent="Nouveau fichier confirmé, ID "+sample.id+". Durée totale (demande → réception) : "+elapsed.toFixed(1)+" s.";
-    showReview(sample,target,category,elapsed);return;
+    el("pilotStatus").textContent="Nouveau fichier confirmé, ID "+sample.id+". Durée totale : "+elapsed.toFixed(1)+" s. "+(validSync?"Démarrage observé à "+sync.startDelay.toFixed(2)+" s ; lecture à "+sync.readingDelay.toFixed(2)+" s.":"Synchronisation non entièrement vérifiée : contrôler l’audio ou rejeter.");
+    showReview(sample,target,category,elapsed,sync);return;
    }
    if(added.length>1)throw new Error("Plusieurs nouveaux fichiers correspondants : contrôle manuel nécessaire.");
-   el("pilotStatus").textContent="Attente du fichier sur Edge Impulse — "+Math.round((performance.now()-started)/1000)+" s écoulées.";
+   el("pilotStatus").textContent="Fin du transfert confirmée. Attente du fichier sur Edge Impulse…";
    await pause(2500);
   }
-  throw new Error("Aucun nouveau fichier confirmé dans le délai. Vérifier le dataset et la carte.");
+  throw Error("Aucun nouveau fichier confirmé après le transfert.");
  }catch(error){
   if(timer!==null)clearInterval(timer);
   pilotView(sent?"STOP — NON CONFIRMÉ":"TEST NON LANCÉ",sent?"Vérifier Studio":"Vérifier la connexion");
@@ -387,6 +458,8 @@ async function startPilot(){
   el("pilotStatus").textContent=error.message+(sent?" Vérifier dans Studio avant de recharger la page et de relancer.":"");
  }finally{
   if(timer!==null)clearInterval(timer);
+  if(socket)socket.close();
+  document.removeEventListener("visibilitychange",visibility);
   pilotBusy=false;lock(false);el("cloudRefresh").disabled=false;
   await cloudRefresh();updatePilotButton();
  }
@@ -492,7 +565,7 @@ function syncLine(text){
  if(log.value.length<30000)log.value+=(log.value?"\n":"")+line;
  log.scrollTop=log.scrollHeight;
 }
-function makeObserver(token,version,onEvent){
+function makeObserver(token,version,onEvent,onState=syncLine,onClosed=()=>{}){
  return new Promise((resolve,reject)=>{
   const ws=new WebSocket("wss://studio.edgeimpulse.com/socket.io/?token="+encodeURIComponent(token)+"&EIO="+version+"&transport=websocket");
   let ready=false,ping=null;
@@ -511,7 +584,7 @@ function makeObserver(token,version,onEvent){
    }
    if(packet.startsWith("2")){if(ws.readyState===1)ws.send("3"+packet.slice(1));return;}
    if(packet.startsWith("40")){
-    if(!ready){ready=true;clearTimeout(timer);syncLine("Socket authentifié (EIO "+version+").");resolve({close:()=>{clear();ws.close();}});}
+    if(!ready){ready=true;clearTimeout(timer);onState("Socket authentifié (EIO "+version+").");resolve({close:()=>{clear();ws.close();}});}
     return;
    }
    if(packet.startsWith("42")){
@@ -520,7 +593,7 @@ function makeObserver(token,version,onEvent){
    }
   });
   ws.addEventListener("error",()=>{if(!ready){clear();ws.close();reject(Error("Socket indisponible (EIO "+version+")."));}});
-  ws.addEventListener("close",()=>{clear();if(!ready)reject(Error("Socket fermé avant authentification (EIO "+version+")."));else syncLine("Socket fermé.");});
+  ws.addEventListener("close",()=>{clear();if(!ready)reject(Error("Socket fermé avant authentification (EIO "+version+")."));else {onState("Socket fermé.");onClosed();}});
  });
 }
 async function startSyncTest(){
