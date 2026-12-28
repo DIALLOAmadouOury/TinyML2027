@@ -29,14 +29,33 @@
 <p class="status" id="cloudStatus" role="status"></p>
 </section>
 <section aria-labelledby="pilotTitle">
-<h2 id="pilotTitle">Test pilote — acquisition depuis l’extension</h2>
-<p>Un seul enregistrement réel de 10 s, à 16 kHz, dans le jeu d’apprentissage sous le label <strong>pilot_resistance</strong>. Ce label temporaire évite de mélanger un essai technique avec les six classes du modèle.</p>
-<p class="muted">Au signal « PARLER », répéter naturellement « résistance » toutes les deux secondes, jusqu’à « STOP ». Le repère visuel couvre environ 15 s pour tenir compte de la latence. Le début exact de la capture n’est pas encore synchronisé avec le guide.</p>
-<div id="pilotStage" class="stage" style="min-height:110px;margin-bottom:12px" aria-live="polite">
-<span id="pilotPhase" class="muted">EN ATTENTE DE LA CARTE</span><div id="pilotCue" class="cue" style="font-size:clamp(22px,3vw,34px)">Test pilote</div>
+<h2 id="pilotTitle">Collecte automatique — Arduino</h2>
+<div class="settings">
+<div><label for="autoLabel">Classe à enregistrer</label><select id="autoLabel"></select></div>
+<div><label for="autoSplit">Jeu de données (conservé après découpage)</label><select id="autoSplit"><option value="training">Apprentissage</option><option value="testing">Test indépendant</option></select></div>
 </div>
-<div class="actions"><button type="button" id="pilotStart" disabled>Lancer une acquisition réelle</button><a class="link" href="https://studio.edgeimpulse.com/studio/1201334/acquisition/training" target="_blank" rel="noopener">Écouter dans Studio ↗</a></div>
+<p class="muted" style="margin-top:12px">Capture réelle : 10 s à 16 kHz. Prononcer le mot affiché une fois par créneau vert. Le guide dure 15 s pour couvrir la latence. Pour noise, ne pas parler. Le fichier est d’abord contrôlé puis découpé avant de poursuivre.</p>
+<div id="pilotStage" class="stage" style="min-height:110px;margin-bottom:12px" aria-live="polite">
+<span id="pilotPhase" class="muted">EN ATTENTE DE LA CARTE</span><div id="pilotCue" class="cue" style="font-size:clamp(22px,3vw,34px)">Acquisition</div>
+</div>
+<div class="actions"><button type="button" id="pilotStart" disabled>Lancer une acquisition réelle</button><a class="link" href="https://studio.edgeimpulse.com/studio/1201334/acquisition/training" target="_blank" rel="noopener">Data acquisition ↗</a></div>
 <p class="status" id="pilotStatus" role="status">Attendre la confirmation du rôle Admin et de la connexion distante.</p>
+<div id="reviewPanel" class="validation" hidden>
+<h2>Contrôle du dernier enregistrement</h2>
+<p id="reviewInfo" class="muted"></p>
+<div class="actions"><button type="button" id="reviewListen" class="secondary">Écouter l’audio brut</button><button type="button" id="reviewFind">Proposer les découpes</button></div>
+<audio id="reviewAudio" controls preload="none" style="width:100%;margin-top:10px" hidden></audio>
+<div id="reviewSegments" hidden style="margin-top:12px">
+<label for="segmentMs">Durée proposée des clips (ms)</label><select id="segmentMs"><option value="1000">1 000 ms</option><option value="1500" selected>1 500 ms</option></select>
+<p class="small" style="margin-top:6px">Choix initial : 1,5 s pour préserver les mots longs. Utiliser une durée identique pour tout le corpus ; vérifier chaque proposition.</p>
+<div id="segmentRows" class="tablewrap"></div>
+<label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px"><input id="reviewConfirm" type="checkbox" style="width:auto;margin-top:4px">J’ai contrôlé la parole et les limites des segments sélectionnés dans Studio. Le découpage modifie le fichier brut.</label>
+<button type="button" id="reviewApply" disabled>Découper les segments sélectionnés dans Studio</button>
+</div>
+<div class="actions" style="margin-top:12px"><button type="button" id="reviewManual" class="secondary">J’ai terminé le découpage / rejet dans Studio</button></div>
+<p class="small" style="margin-top:8px">N’enchaîner qu’après contrôle. Pour noise, découper des segments fixes de la même durée dans Studio ; la détection de parole n’est pas adaptée au bruit seul.</p>
+<p class="status" id="reviewStatus" role="status"></p>
+</div>
 </section>
 <section>
 <h2>Préparer l’enregistrement</h2>
@@ -49,7 +68,7 @@
 <li>Disposer les deux fenêtres côte à côte. Cliquer sur <strong>Start sampling</strong> dans Edge Impulse, puis sur <strong>Lancer le guide</strong> quand l’acquisition débute.</li>
 <li>Suivre les indications visuelles, sans toucher ni déplacer la carte.</li>
 </ol>
-<p class="small" style="margin-top:9px">Le guide manuel ci-dessous ne déclenche pas l’Arduino ; le test pilote ci-dessus utilise l’API de Studio. Le chronométrage est synchronisé manuellement. Aucun bip ni fichier audio local. La clé de lecture est transmise par Studio et conservée uniquement en mémoire.</p>
+<p class="small" style="margin-top:9px">Le guide manuel ci-dessous reste disponible comme solution de secours ; la collecte automatique ci-dessus utilise l’API de Studio. Le chronométrage est synchronisé manuellement. Aucun bip ni fichier audio local. La clé de lecture est transmise par Studio et conservée uniquement en mémoire.</p>
 </section>
 <section>
 <div class="panel">
@@ -121,7 +140,7 @@ function idle(){
  el("validation").hidden=true;lock(false);renderCounts();
 }
 function progress(t){const pct=Math.min(100,Math.max(0,t/DURATION*100));el("fill").style.width=pct+"%";el("track").setAttribute("aria-valuenow",Math.round(pct));}
-function lock(active){label.disabled=active;split.disabled=active;el("start").disabled=active;el("cancel").disabled=!active;el("reset").disabled=active;if(el("pilotStart").dataset.ready==="yes")updatePilotButton();}
+function lock(active){label.disabled=active;split.disabled=active;el("start").disabled=active||(!active&&el("reviewPanel")&&!el("reviewPanel").hidden);el("cancel").disabled=!active;el("reset").disabled=active;if(el("pilotStart").dataset.ready==="yes")updatePilotButton();}
 function display(now){
  if(!run)return;
  const t=Math.max(0,(now-run.start)/1000);
@@ -140,7 +159,7 @@ function display(now){
  frame=requestAnimationFrame(display);
 }
 el("start").addEventListener("click",()=>{
- if(run||pending)return;
+ if(run||pending||!el("reviewPanel").hidden)return;
  const words=label.value==="unknown"?pickUnknown():Array(4).fill(textFor(label.value));
  run={label:label.value,split:split.value,words,start:performance.now()};
  [...el("slots").children].forEach((n,i)=>{n.textContent=label.value==="noise"?"Bruit ambiant":String(i+1)+" · "+words[i];});
@@ -160,9 +179,9 @@ el("reset").addEventListener("click",()=>{if(run||pending)return;if(el("reset").
 el("export").addEventListener("click",()=>{const csv=["date_iso,classe,jeu,clips_valides",...records.map(r=>[r.date,r.label,r.split,r.clips].join(","))].join("\n")+"\n";const out=el("csvOutput");out.hidden=false;out.value=csv;out.focus();out.select();});
 idle();save();
 
-/* Studio extension: lecture seule, sans stockage de la clé ni téléchargement audio. */
+/* Studio extension: acquisition distante et contrôle, sans stockage de la clé ni fichier audio sur disque. */
 const STUDIO="https://studio.edgeimpulse.com", PROJECT=1201334;
-let connection=null, cloudBusy=false, pilotDevice=null, pilotBusy=false, pilotUsed=false;
+let connection=null, cloudBusy=false, pilotDevice=null, pilotBusy=false, pilotUsed=false, review=null, reviewBusy=false, reviewUrl=null;
 const PILOT_LABEL="pilot_resistance", PILOT_LENGTH=10000, PILOT_DEVICE="04:a1:65:1b:03:ca";
 function requestStudioKey(){
  return new Promise((resolve,reject)=>{
@@ -205,7 +224,7 @@ function cloudTable(counts={}){
 async function cloudCount(splitName){
  const counts=Object.fromEntries(LABELS.map(([id])=>[id,0]));
  let offset=0,total=null;
- const seen=new Set(),pilotSamples=[];
+ const seen=new Set(),pilotSamples=[],entries=[];
  do{
   const query=new URLSearchParams({category:splitName,limit:"100",offset:String(offset)});
   const page=await studioGet(PROJECT+"/raw-data?"+query,connection.key);
@@ -218,12 +237,13 @@ async function cloudCount(splitName){
    seen.add(sample.id);
    if(typeof sample.label!=="string"&&sample.label!==null)throw new Error("Format label inattendu.");
    if(Object.hasOwn(counts,sample.label))counts[sample.label]++;
-   if(sample.label===PILOT_LABEL)pilotSamples.push({id:sample.id,filename:sample.filename??sample.name??null});
+   const entry={id:sample.id,filename:sample.filename??sample.name??null,label:sample.label};entries.push(entry);
+   if(sample.label===PILOT_LABEL)pilotSamples.push(entry);
   }
   offset+=page.samples.length;
   if(offset>total)throw new Error("Dataset modifié pendant la lecture. Actualiser.");
  }while(offset<total);
- return {counts,total,pilotSamples};
+ return {counts,total,pilotSamples,entries};
 }
 async function cloudDevices(){
  pilotDevice=null;
@@ -241,7 +261,7 @@ async function cloudDevices(){
  }).join(" | ");
 }
 async function cloudRefresh(){
- if(cloudBusy||pilotBusy)return;cloudBusy=true;pilotDevice=null;updatePilotButton();el("cloudRefresh").disabled=true;
+ if(cloudBusy||pilotBusy||reviewBusy)return;cloudBusy=true;pilotDevice=null;updatePilotButton();el("cloudRefresh").disabled=true;
  el("cloudStatus").textContent="Lecture du dataset en cours…";cloudTable();
  try{
   if(!connection)connection=await connectCloud();
@@ -257,74 +277,194 @@ async function cloudRefresh(){
  finally{cloudBusy=false;el("cloudRefresh").disabled=false;updatePilotButton();}
 }
 
+
+const autoLabel=el("autoLabel"),autoSplit=el("autoSplit");
+for(const [id,title] of LABELS){const option=document.createElement("option");option.value=id;option.textContent=title;autoLabel.appendChild(option);}
 function updatePilotButton(){
  const ready=connection?.role==="admin"&&pilotDevice!==null;
- el("pilotStart").disabled=!ready||cloudBusy||pilotBusy||pilotUsed||!!run||!!pending;
- if(!pilotUsed&&!pilotBusy){
+ const blocked=cloudBusy||pilotBusy||pilotUsed||!!review||reviewBusy||!!run||!!pending;
+ el("pilotStart").disabled=!ready||blocked;
+ autoLabel.disabled=blocked;autoSplit.disabled=blocked;
+ if(!pilotUsed&&!pilotBusy&&!review&&!reviewBusy&&el("pilotStage").dataset.finished!=="yes"){
   el("pilotPhase").textContent=ready?"PRÊT":"EN ATTENTE DE LA CARTE";
-  el("pilotStatus").textContent=ready?"Carte et microphone disponibles. Un clic envoie une demande de capture à Studio.":"Rôle Admin et connexion distante à la carte 04:A1:65:1B:03:CA requis.";
+  el("pilotStatus").textContent=ready?"Carte et microphone disponibles. Choisir la classe et le jeu.":"Rôle Admin et connexion distante à la carte 04:A1:65:1B:03:CA requis.";
  }
 }
 function pilotView(phase,cue,style=""){
  el("pilotStage").className="stage "+style;el("pilotPhase").textContent=phase;el("pilotCue").textContent=cue;
 }
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function captureCue(labelValue,t,words){
+ if(labelValue==="noise")return ["BRUIT AMBIANT","Ne pas parler","pause"];
+ const i=Math.min(words.length-1,Math.floor(t/2.5));
+ if(t%2.5>=1.5)return ["PAUSE","Silence","pause"];
+ return ["PRONONCER UNE FOIS — "+(i+1),words[i],"speak"];
+}
+function clearAudio(){
+ if(reviewUrl){URL.revokeObjectURL(reviewUrl);reviewUrl=null;}
+ el("reviewAudio").pause();el("reviewAudio").removeAttribute("src");el("reviewAudio").hidden=true;
+}
+function setReviewBusy(value){
+ reviewBusy=value;
+ for(const id of ["reviewListen","reviewFind","reviewManual","segmentMs","reviewConfirm"])el(id).disabled=value;
+ el("reviewFind").disabled=value||review?.label==="noise"||!!review?.submitted;
+ el("reviewApply").disabled=value||!el("reviewConfirm").checked||!selectedSegments().length||!!review?.submitted;
+ el("cloudRefresh").disabled=value;updatePilotButton();
+}
+function selectedSegments(){return review?.segments?.filter((s,i)=>el("segmentRows").querySelector('[data-index="'+i+'"]')?.checked)??[];}
+function showReview(sample,labelValue,category,elapsed){
+ review={sample,label:labelValue,category,segments:[],submitted:false};
+ el("reviewPanel").hidden=false;el("reviewSegments").hidden=false;
+ el("segmentRows").replaceChildren();el("reviewConfirm").checked=false;
+ el("reviewInfo").textContent="ID "+sample.id+" — "+(sample.filename??labelValue)+" ; "+category+" ; délai total "+elapsed.toFixed(1)+" s.";
+ el("reviewStatus").textContent=labelValue==="noise"?"Écouter le bruit, puis effectuer le découpage fixe dans Studio.":"Écouter le fichier puis demander à Edge Impulse de proposer les segments.";
+ el("reviewFind").disabled=labelValue==="noise";el("reviewApply").disabled=true;
+ updatePilotButton();
+}
+function finishReview(text){
+ clearAudio();review=null;el("reviewPanel").hidden=true;lock(false);pilotUsed=false;el("pilotStage").dataset.finished="yes";
+ pilotView("PRÊT POUR LA SUITE","Choisir le prochain lot","finished");el("pilotStatus").textContent=text;
+ updatePilotButton();
+}
 async function startPilot(){
- if(pilotBusy||pilotUsed||cloudBusy||run||pending||connection?.role!=="admin"||!pilotDevice)return;
- pilotBusy=true;lock(true);el("cancel").disabled=true;el("cloudRefresh").disabled=true;
- let sent=false, timer=null;
+ if(pilotBusy||pilotUsed||cloudBusy||reviewBusy||review||run||pending||connection?.role!=="admin"||!pilotDevice)return;
+ const target=autoLabel.value,category=autoSplit.value;
+ if(!LABELS.some(x=>x[0]===target)||!["training","testing"].includes(category))return;
+ const words=target==="unknown"?[...pickUnknown(),...pickUnknown()].slice(0,6):Array(6).fill(textFor(target));
+ pilotBusy=true;lock(true);el("cancel").disabled=true;el("cloudRefresh").disabled=true;delete el("pilotStage").dataset.finished;
+ let sent=false,timer=null;
  try{
   pilotView("PRÉPARATION","Rester silencieux");
-  el("pilotStatus").textContent="Vérification de la carte et des fichiers existants…";
+  el("pilotStatus").textContent="Vérification de la carte et du dataset…";
   await cloudDevices();
   if(!pilotDevice)throw new Error("La carte n’est plus disponible à distance.");
-  const baseline=await cloudCount("training");
-  const oldIds=new Set(baseline.pilotSamples.map(s=>String(s.id)));
+  const baseline=await cloudCount(category);
+  const oldIds=new Set(baseline.entries.map(s=>String(s.id)));
   for(let n=3;n>0;n--){pilotView("PRÉPARATION","Début dans "+n);await pause(1000);}
-  const device=pilotDevice;
-  const started=performance.now();
+  const device=pilotDevice,started=performance.now();
   function tick(){
-   const remaining=Math.max(0,Math.ceil(15-(performance.now()-started)/1000));
-   if(remaining>0)pilotView("PARLER — "+remaining+" s","Résistance","speak");
+   const t=(performance.now()-started)/1000;
+   if(t<15)pilotView(...captureCue(target,t,words));
    else pilotView("STOP","Envoi et vérification","finished");
   }
-  tick();timer=setInterval(tick,150);
+  tick();timer=setInterval(tick,120);
   sent=true;pilotUsed=true;
   const ack=await studioGet(PROJECT+"/device/"+encodeURIComponent(device.id)+"/start-sampling",connection.key,{
-   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({label:PILOT_LABEL,lengthMs:PILOT_LENGTH,category:"training",intervalMs:1000/16000,sensor:device.sensor})
+   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({label:target,lengthMs:PILOT_LENGTH,category,intervalMs:1000/16000,sensor:device.sensor})
   });
-  if(ack.success!==true)throw new Error("La demande n’a pas été confirmée par Studio.");
-  el("pilotStatus").textContent="Demande acceptée"+(ack.id!=null?" (référence "+String(ack.id)+")":"")+". Le démarrage physique n’est pas encore confirmé.";
+  if(ack.success!==true)throw new Error("Demande non confirmée par Studio.");
+  el("pilotStatus").textContent="Demande acceptée"+(ack.id!=null?" (réf. "+String(ack.id)+")":"")+".";
   await pause(Math.max(0,15000-(performance.now()-started)));
   clearInterval(timer);timer=null;pilotView("STOP","Recherche du fichier","finished");
-  const deadline=performance.now()+90000;
+  const deadline=performance.now()+150000;
   while(performance.now()<deadline){
-   const snapshot=await cloudCount("training");
-   const added=snapshot.pilotSamples.filter(s=>!oldIds.has(String(s.id)));
+   const snapshot=await cloudCount(category);
+   const added=snapshot.entries.filter(s=>s.label===target&&!oldIds.has(String(s.id)));
    if(added.length===1){
-    const sample=added[0];
-    pilotView("FICHIER PRÉSENT DANS STUDIO","Acquisition reçue","finished");
-    el("pilotStatus").textContent="Nouveau fichier confirmé : ID "+sample.id+(sample.filename?" — "+sample.filename:"")+". Écouter et vérifier la durée dans Studio. Le label temporaire n’est pas compté dans les six classes.";
-    return;
+    const sample=added[0],elapsed=(performance.now()-started)/1000;
+    pilotView("FICHIER REÇU","Contrôler le lot","finished");
+    el("pilotStatus").textContent="Nouveau fichier confirmé, ID "+sample.id+". Durée totale (demande → réception) : "+elapsed.toFixed(1)+" s.";
+    showReview(sample,target,category,elapsed);return;
    }
-   if(added.length>1)throw new Error("Plusieurs nouveaux fichiers pilotes : vérifier manuellement lequel correspond au test.");
-   el("pilotStatus").textContent="Capture demandée. Attente du fichier sur Edge Impulse ("+Math.max(0,Math.ceil((deadline-performance.now())/1000))+" s)…";
+   if(added.length>1)throw new Error("Plusieurs nouveaux fichiers correspondants : contrôle manuel nécessaire.");
+   el("pilotStatus").textContent="Attente du fichier sur Edge Impulse — "+Math.round((performance.now()-started)/1000)+" s écoulées.";
    await pause(2500);
   }
-  throw new Error("Aucun nouveau fichier confirmé dans le délai. Vérifier le dataset, le statut de la carte et le journal dans Studio.");
+  throw new Error("Aucun nouveau fichier confirmé dans le délai. Vérifier le dataset et la carte.");
  }catch(error){
   if(timer!==null)clearInterval(timer);
   pilotView(sent?"STOP — NON CONFIRMÉ":"TEST NON LANCÉ",sent?"Vérifier Studio":"Vérifier la connexion");
-  el("pilotStatus").textContent=error.message+(sent?" Ne pas relancer avant d’avoir vérifié dans Studio si une capture est en cours ou est arrivée.":"");
+  el("pilotStage").dataset.finished="yes";
+  el("pilotStatus").textContent=error.message+(sent?" Vérifier dans Studio avant de recharger la page et de relancer.":"");
  }finally{
   if(timer!==null)clearInterval(timer);
   pilotBusy=false;lock(false);el("cloudRefresh").disabled=false;
   await cloudRefresh();updatePilotButton();
  }
 }
+async function listenReview(){
+ if(!review||reviewBusy||cloudBusy||!connection)return;
+ setReviewBusy(true);
+ try{
+  clearAudio();
+  const response=await fetch(STUDIO+"/v1/api/"+PROJECT+"/raw-data/"+encodeURIComponent(review.sample.id)+"/wav",{headers:{"x-api-key":connection.key},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(25000)});
+  if(!response.ok)throw Error("Audio indisponible : "+response.status);
+  const wav=await response.blob();if(!wav.size)throw Error("Audio vide.");
+  reviewUrl=URL.createObjectURL(wav);el("reviewAudio").src=reviewUrl;el("reviewAudio").hidden=false;
+  el("reviewStatus").textContent="Audio chargé en mémoire dans le navigateur. Cliquer sur lecture.";
+ }catch(e){el("reviewStatus").textContent=e.message+" Écouter dans Studio.";}
+ finally{setReviewBusy(false);}
+}
+function renderSegments(){
+ const host=el("segmentRows");host.replaceChildren();
+ if(!review?.segments?.length){host.textContent="Aucun segment proposé.";return;}
+ const table=document.createElement("table"),head=document.createElement("thead"),tr=document.createElement("tr");
+ for(const t of ["Garder","Segment renvoyé par Studio"]){const th=document.createElement("th");th.textContent=t;tr.append(th);}head.append(tr);table.append(head);
+ const body=document.createElement("tbody");
+ for(const [i,s] of review.segments.entries()){
+  const row=document.createElement("tr"),td=document.createElement("td"),check=document.createElement("input"),desc=document.createElement("td");
+  check.type="checkbox";check.dataset.index=i;check.checked=false;check.style.width="auto";check.setAttribute("aria-label","Garder segment "+(i+1));
+  check.addEventListener("change",()=>{el("reviewConfirm").checked=false;setReviewBusy(false);});
+  td.append(check);const begin=s.startMs??s.cropStartMs, end=s.endMs??s.cropEndMs;
+  desc.textContent=Number.isFinite(begin)&&Number.isFinite(end)?(i+1)+". "+(begin/1000).toFixed(2)+" – "+(end/1000).toFixed(2)+" s":(i+1)+". "+JSON.stringify(s);row.append(td,desc);body.append(row);
+ }table.append(body);host.append(table);
+}
+async function findReview(){
+ if(!review||reviewBusy||cloudBusy||review.label==="noise"||review.submitted||!connection)return;
+ const selectedMs=Number(el("segmentMs").value);if(![1000,1500].includes(selectedMs))return;
+ setReviewBusy(true);review.segments=[];el("reviewConfirm").checked=false;renderSegments();
+ try{
+  const path=PROJECT+"/raw-data/"+encodeURIComponent(review.sample.id)+"/find-segments";
+  const found=await studioGet(path,connection.key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({segmentLengthMs:selectedMs,shiftSegments:false})});
+  if(!Array.isArray(found.segments)||found.segments.length>20)throw Error("Réponse de segmentation inattendue.");
+  if(found.segments.some(s=>!s||typeof s!=="object"))throw Error("Format des segments inattendu.");
+  review.segments=found.segments;renderSegments();
+  el("reviewStatus").textContent=found.segments.length+" proposition(s) à "+selectedMs+" ms. Vérifier les limites dans Studio, puis cocher uniquement les segments complets et bien étiquetés. Aucune découpe appliquée.";
+ }catch(e){el("reviewStatus").textContent=e.message+" Découper dans Studio si nécessaire.";}
+ finally{setReviewBusy(false);}
+}
+async function applyReview(){
+ if(!review||reviewBusy||cloudBusy||review.submitted||!el("reviewConfirm").checked||!connection||connection.role!=="admin")return;
+ const segments=selectedSegments();if(!segments.length)return;
+ setReviewBusy(true);
+ try{
+  const before=await cloudCount(review.category);
+  if(!before.entries.some(s=>String(s.id)===String(review.sample.id)&&s.label===review.label))throw Error("Fichier brut introuvable ou modifié.");
+  review.submitted=true;
+  const response=await studioGet(PROJECT+"/raw-data/"+encodeURIComponent(review.sample.id)+"/segment",connection.key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({segments})});
+  if(response.success!==true)throw Error("Découpage non confirmé.");
+  const old=new Set(before.entries.map(s=>String(s.id)));
+  for(let i=0;i<15;i++){
+   const after=await cloudCount(review.category);
+   const created=after.entries.filter(s=>s.label===review.label&&!old.has(String(s.id)));
+   if(created.length===segments.length&&!after.entries.some(s=>String(s.id)===String(review.sample.id))){
+    finishReview(created.length+" nouveau(x) fichier(s) confirmé(s) dans "+review.category+". Vérifier leur contenu dans Studio.");return;
+   }
+   await pause(2000);
+  }
+  throw Error("Découpage accepté mais résultat non vérifié intégralement. Contrôler Studio avant de poursuivre.");
+ }catch(e){el("reviewStatus").textContent=e.message+" Ne pas appliquer deux fois ; vérifier les fichiers dans Studio.";}
+ finally{setReviewBusy(false);await cloudRefresh();}
+}
+async function manualReview(){
+ if(!review||reviewBusy||cloudBusy||!connection)return;
+ setReviewBusy(true);
+ try{
+  const data=await cloudCount(review.category);
+  if(data.entries.some(s=>String(s.id)===String(review.sample.id)&&s.label===review.label))throw Error("Le fichier brut est toujours présent sous le label de collecte. Découper ou retirer le brut dans Studio avant de poursuivre.");
+  finishReview("Fichier brut traité ou retiré dans Studio. Les compteurs reflètent les fichiers réels, pas leur qualité.");
+ }catch(e){el("reviewStatus").textContent=e.message;}
+ finally{setReviewBusy(false);await cloudRefresh();}
+}
 el("pilotStart").dataset.ready="yes";
 el("pilotStart").addEventListener("click",startPilot);
-
+el("reviewListen").addEventListener("click",listenReview);
+el("reviewFind").addEventListener("click",findReview);
+el("reviewApply").addEventListener("click",applyReview);
+el("reviewManual").addEventListener("click",manualReview);
+el("reviewConfirm").addEventListener("change",()=>setReviewBusy(false));
+el("segmentMs").addEventListener("change",()=>{if(review){review.segments=[];el("reviewConfirm").checked=false;renderSegments();setReviewBusy(false);}});
+window.addEventListener("pagehide",clearAudio);
 el("cloudRefresh").addEventListener("click",cloudRefresh);
 cloudTable();cloudRefresh();
 if(window.parent!==window&&typeof ResizeObserver==="function")new ResizeObserver(()=>window.parent.postMessage({type:"IFRAME_HEIGHT",height:document.body.scrollHeight},STUDIO)).observe(document.body);
