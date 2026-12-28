@@ -6,7 +6,7 @@ Le microphone PDM de l'Arduino Nano 33 BLE Sense acquiert des signaux à 16 kHz.
 
 1. Servir le dossier `1-EdgeImpulse` avec le serveur Python local (`python -m http.server 8080 --bind 127.0.0.1`). Ouvrir l'extension dans Studio (URL : `http://localhost:8080/guide_acquisition.html`, authentification postMessage, rôle Admin, accès limité au projet).
 2. Connecter la carte depuis Data acquisition et garder cet onglet ouvert pour maintenir la connexion distante.
-3. Sélectionner la classe et le jeu Training ou Testing, puis lancer un lot de 10 s. Suivre les signaux visuels : prononcer une fois le mot pendant chaque créneau, conserver le silence pendant les pauses. Pour `unknown`, prononcer les mots différents proposés ; pour `noise`, ne pas parler. Le guidage de 15 s couvre la latence de la demande sans prétendre être synchronisé précisément avec le démarrage physique.
+3. Sélectionner la classe et le jeu Training ou Testing, puis lancer un lot de 10 s. Suivre les signaux visuels : prononcer une fois le mot pendant chaque créneau, conserver le silence pendant les pauses. Pour `unknown`, prononcer les mots différents proposés ; pour `noise`, ne pas parler. Le guide ouvre le WebSocket de Studio avant la demande puis attend l’événement exact `sampling-started-<id>` pour lancer les quatre créneaux. L'identifiant de la réponse API permet de filtrer les événements d'autres acquisitions. Les événements `sampling-reading`, `sampling-uploading` et `sampling-finished` signalent la lecture, l'envoi et la fin. Si le départ n'est pas confirmé, le guide n'affiche pas de signal de parole. Garder l'onglet visible.
 4. Attendre la confirmation d'un nouvel identifiant de fichier dans Studio. Le délai affiché inclut l'acquisition et le transfert. Le lot complet n'est pas encore un ensemble de clips validés.
 5. Écouter l'audio dans Studio ou via le lecteur de l'extension (mémoire du navigateur uniquement). Pour la parole, demander les propositions de découpage à l'API Studio `find-segments` et vérifier leurs limites. Cocher uniquement les segments complets et pertinents, confirmer puis appliquer `segment`. Le résultat est contrôlé à partir des nouveaux identifiants du dataset ; en cas de réponse ambiguë, ne pas répéter l'opération sans vérifier Studio.
 6. Pour le bruit ambiant, utiliser le découpage fixe dans Studio. Pour un résultat de mauvaise qualité ou un échec de découpage, traiter ou retirer le lot brut manuellement avant de relancer. Le guide manuel reste disponible en secours.
@@ -15,7 +15,22 @@ La durée de clip initiale proposée est 1,5 s en raison des mots français long
 
 ## Diagnostic du démarrage réel
 
-Le chronomètre du guide reste fondé sur la demande de capture, et un essai d'utilisation a montré que la synchronisation devait être vérifiée. Le bouton **Lancer le test de synchronisation** ouvre une connexion au WebSocket de Studio via son jeton de projet, puis demande une acquisition temporaire de 10 s sous le label `test_sync`. Le journal horodate la commande, la réponse API, les événements reçus et la confirmation du nouveau fichier. Les clés et jetons sont exclus du journal. Le test demande de compter à voix haute pendant 30 s. Le format réel des événements doit être confirmé avant de synchroniser les créneaux de parole sur ceux-ci. Retirer le label temporaire avant l'entraînement.
+L’ancien guide déclenchait les consignes à l’envoi de la demande, ce qui a conduit à une capture sans parole. Le diagnostic a mis en évidence une forte latence de démarrage. Le bouton **Lancer le test de synchronisation** ouvre une connexion au WebSocket de Studio via son jeton de projet, puis demande une acquisition temporaire de 10 s sous le label `test_sync`. Le journal horodate la commande, la réponse API, les événements reçus et la confirmation du nouveau fichier. Les clés et jetons sont exclus du journal. Le test demande de compter à voix haute pendant 30 s. Le format des événements a été confirmé lors d'un test réel. Le chronomètre du guide principal est désormais déclenché par le véritable événement de démarrage, et non par un délai fixe. Retirer le label temporaire avant l'entraînement.
+
+### Mesure du test réel
+
+| Événement | Temps depuis la demande (s) |
+|---|---:|
+| Réponse API : demande acceptée | 0,15 |
+| Demande reçue | 0,27 |
+| Démarrage de l'échantillonnage | 43,08 |
+| Début de lecture du buffer | 53,19 |
+| Début de l'envoi | 94,29 |
+| Nouveau fichier sur Studio | 95,12 |
+| Événement de fin | 95,19 |
+| Fichier confirmé par le guide | 97,09 |
+
+Le fichier de test (ID 3289884214) comporte 161 792 échantillons à 16 kHz, soit 10,112 s. La latence initiale de 43,08 s explique pourquoi l'ancien guide, limité à 15 s après la demande, pouvait être complètement désynchronisé. Une seule mesure ne suffit pas à caractériser la variabilité de la latence. La correction est vérifiée sur une simulation reprenant cette chronologie et doit encore être confirmée sur la carte. Données de mesure : [chronologie CSV](../doc/evidence_sync/chronologie_test_sync.csv).
 
 ## Validation du pilote
 
