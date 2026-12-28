@@ -13,6 +13,10 @@ Le microphone PDM de l'Arduino Nano 33 BLE Sense acquiert des signaux à 16 kHz.
 
 La durée de clip initiale proposée est 1,5 s en raison des mots français longs, notamment microcontrôleur ; elle reste à confirmer sur les premiers découpages. Conserver une durée cohérente dans toutes les classes et définir la fenêtre du modèle en conséquence. Un seuil de détection de segments n'est pas une validation du contenu : conserver des mots complets et variés et éviter les clips tronqués ou mal étiquetés. Ne commencer l'entraînement qu'une fois tous les bruts et labels temporaires traités.
 
+## Diagnostic du démarrage réel
+
+Le chronomètre du guide reste fondé sur la demande de capture, et un essai d'utilisation a montré que la synchronisation devait être vérifiée. Le bouton **Lancer le test de synchronisation** ouvre une connexion au WebSocket de Studio via son jeton de projet, puis demande une acquisition temporaire de 10 s sous le label `test_sync`. Le journal horodate la commande, la réponse API, les événements reçus et la confirmation du nouveau fichier. Les clés et jetons sont exclus du journal. Le test demande de compter à voix haute pendant 30 s. Le format réel des événements doit être confirmé avant de synchroniser les créneaux de parole sur ceux-ci. Retirer le label temporaire avant l'entraînement.
+
 ## Validation du pilote
 
 Le premier essai réel a créé le fichier `pilot_resistance.7arudrp3` (ID 3289883589) sur Edge Impulse. Le contenu a été contrôlé par écoute dans Studio et le délai total annoncé est d'environ 100 s. Ce label temporaire est à retirer du dataset final ou à relabelliser et découper s'il est exploitable. Les opérations de découpage de la version actuelle nécessitent encore un essai réel ; elles ont été vérifiées sur des réponses API simulées.
