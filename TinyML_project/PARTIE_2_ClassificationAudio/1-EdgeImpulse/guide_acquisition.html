@@ -21,10 +21,10 @@
 <p id="cloudAuth" role="status">Connexion à Studio…</p>
 <p id="cloudDevice" class="muted" role="status">Carte : vérification en attente.</p>
 <div class="tablewrap"><table>
-<thead><tr><th>Label</th><th class="num">Apprentissage (Studio)</th><th class="num">Test (Studio)</th></tr></thead>
+<thead><tr><th>Label</th><th class="num">Clips actifs — apprentissage</th><th class="num">Clips actifs — test</th></tr></thead>
 <tbody id="cloudRows"></tbody>
 </table></div>
-<p class="small" style="margin-top:10px">Ces chiffres comptent les fichiers présents dans Studio, avant ou après découpage. Un enregistrement de 10 s compte pour un seul fichier tant qu’il n’est pas découpé. Ils ne mesurent pas la qualité des clips.</p>
+<p class="small" style="margin-top:10px">Seuls les clips actifs à 16 kHz, proches de 1 000 ou 1 500 ms (±75 ms), sont comptés. Les bruts et fichiers désactivés sont exclus. L’écoute reste nécessaire ; conserver une seule durée de clip dans le corpus.</p>
 <div class="actions"><button type="button" class="secondary" id="cloudRefresh">Actualiser le dataset et la carte</button><a class="link" href="https://studio.edgeimpulse.com/studio/1201334/acquisition/training" target="_blank" rel="noopener">Data acquisition ↗</a></div>
 <p class="status" id="cloudStatus" role="status"></p>
 </section>
@@ -57,11 +57,11 @@
 <label for="segmentMs">Durée proposée des clips (ms)</label><select id="segmentMs"><option value="1000">1 000 ms</option><option value="1500" selected>1 500 ms</option></select>
 <p class="small" style="margin-top:6px">Choix initial : 1,5 s pour préserver les mots longs. Utiliser une durée identique pour tout le corpus ; vérifier chaque proposition.</p>
 <div id="segmentRows" class="tablewrap"></div>
-<label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px"><input id="reviewConfirm" type="checkbox" style="width:auto;margin-top:4px">J’ai contrôlé la parole et les limites des segments sélectionnés dans Studio. Le découpage modifie le fichier brut.</label>
-<button type="button" id="reviewApply" disabled>Découper les segments sélectionnés dans Studio</button>
+<label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px"><input id="reviewConfirm" type="checkbox" style="width:auto;margin-top:4px">J’ai contrôlé la parole et les limites des segments sélectionnés. Si Studio conserve le brut, j’autorise sa désactivation après vérification des nouveaux clips, sans le supprimer.</label>
+<button type="button" id="reviewApply" disabled>Découper et exclure le brut si conservé</button>
 </div>
 <div class="actions" style="margin-top:12px"><button type="button" id="reviewManual" class="secondary">J’ai terminé le découpage / rejet dans Studio</button></div>
-<p class="small" style="margin-top:8px">N’enchaîner qu’après contrôle. Pour noise, découper des segments fixes de la même durée dans Studio ; la détection de parole n’est pas adaptée au bruit seul.</p>
+<p class="small" style="margin-top:8px">N’enchaîner qu’après contrôle. Pour noise, découper des segments fixes de la même durée dans Studio ; désactiver le brut conservé. La détection de parole n’est pas adaptée au bruit seul.</p>
 <p class="status" id="reviewStatus" role="status"></p>
 </div>
 </section>
@@ -105,7 +105,7 @@
 <div class="metric" id="goal">0 / 40</div>
 <p class="muted" id="description">Prononcer le mot affiché pendant chaque créneau vert.</p>
 <p class="small">Objectif initial : 40 clips d’apprentissage et 10 clips de test par classe. Réserver les acquisitions entières à un seul jeu avant découpage.</p>
-<p class="small">Ces compteurs de validation sont déclaratifs ; le tableau Studio ci-dessus indique les fichiers réellement présents.</p>
+<p class="small">Ces compteurs de validation sont déclaratifs ; le tableau Studio ci-dessus indique les clips actifs de durée cible.</p>
 </aside>
 </div>
 </section>
@@ -229,6 +229,12 @@ function cloudTable(counts={}){
   }rows.appendChild(tr);
  }
 }
+function clipDuration(entry,duration=null){
+ return Number.isFinite(entry.totalLengthMs)&&(duration===null?[1000,1500]:[duration]).some(ms=>Math.abs(entry.totalLengthMs-ms)<=75);
+}
+function activeClip(entry,duration=null){
+ return entry.isDisabled===false&&entry.frequency===16000&&clipDuration(entry,duration)&&entry.isProcessing!==true&&entry.processingError!==true;
+}
 async function cloudCount(splitName){
  const counts=Object.fromEntries(LABELS.map(([id])=>[id,0]));
  let offset=0,total=null;
@@ -244,14 +250,14 @@ async function cloudCount(splitName){
    if(sample.id==null||seen.has(sample.id))throw new Error("Pagination incohérente. Actualiser.");
    seen.add(sample.id);
    if(typeof sample.label!=="string"&&sample.label!==null)throw new Error("Format label inattendu.");
-   if(Object.hasOwn(counts,sample.label))counts[sample.label]++;
-   const entry={id:sample.id,filename:sample.filename??sample.name??null,label:sample.label,totalLengthMs:sample.totalLengthMs??null,frequency:sample.frequency??null,valuesCount:sample.valuesCount??null};entries.push(entry);
+   const entry={id:sample.id,filename:sample.filename??sample.name??null,label:sample.label,totalLengthMs:sample.totalLengthMs??null,frequency:sample.frequency??null,valuesCount:sample.valuesCount??null,isDisabled:typeof sample.isDisabled==="boolean"?sample.isDisabled:null,isProcessing:sample.isProcessing??null,processingError:sample.processingError??null};entries.push(entry);
+   if(Object.hasOwn(counts,entry.label)&&activeClip(entry))counts[entry.label]++;
    if(sample.label===PILOT_LABEL)pilotSamples.push(entry);
   }
   offset+=page.samples.length;
   if(offset>total)throw new Error("Dataset modifié pendant la lecture. Actualiser.");
  }while(offset<total);
- return {counts,total,pilotSamples,entries};
+ return {counts,total,pilotSamples,entries,disabled:entries.filter(s=>s.isDisabled===true).length,activeOther:entries.filter(s=>s.isDisabled===false&&!(Object.hasOwn(counts,s.label)&&activeClip(s))).length,unknown:entries.filter(s=>s.isDisabled===null).length};
 }
 async function cloudDevices(){
  pilotDevice=null;
@@ -279,7 +285,7 @@ async function cloudRefresh(){
   cloudTable({training:training.value?.counts,testing:testing.value?.counts});
   if(devices.status==="rejected")el("cloudDevice").textContent="Carte : état non vérifié. "+devices.reason.message;
   const status=[];
-  for(const [name,result] of [["Apprentissage",training],["Test",testing]])status.push(name+" : "+(result.status==="fulfilled"?result.value.total+" fichier(s) au total":result.reason.message));
+  for(const [name,result] of [["Apprentissage",training],["Test",testing]])status.push(name+" : "+(result.status==="fulfilled"?result.value.total+" fichier(s) au total, "+result.value.disabled+" désactivé(s), "+result.value.activeOther+" actif(s) hors clips cibles"+(result.value.unknown?", "+result.value.unknown+" statut(s) inconnu(s)":""):result.reason.message));
   el("cloudStatus").textContent=status.join(" | ")+" — "+new Date().toLocaleTimeString("fr-FR");
  }catch(error){connection=null;el("cloudAuth").textContent="Connexion non établie. "+error.message;el("cloudDevice").textContent="Carte : état non vérifié.";el("cloudStatus").textContent="Aucun chiffre Studio confirmé.";}
  finally{cloudBusy=false;el("cloudRefresh").disabled=false;updatePilotButton();}
@@ -500,7 +506,7 @@ async function findReview(){
   const found=await studioGet(path,connection.key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({segmentLengthMs:selectedMs,shiftSegments:false})});
   if(!Array.isArray(found.segments)||found.segments.length>20)throw Error("Réponse de segmentation inattendue.");
   if(found.segments.some(s=>!s||typeof s!=="object"))throw Error("Format des segments inattendu.");
-  review.segments=found.segments;renderSegments();
+  review.segments=found.segments;review.segmentMs=selectedMs;renderSegments();
   el("reviewStatus").textContent=found.segments.length+" proposition(s) à "+selectedMs+" ms. Vérifier les limites dans Studio, puis cocher uniquement les segments complets et bien étiquetés. Aucune découpe appliquée.";
  }catch(e){el("reviewStatus").textContent=e.message+" Découper dans Studio si nécessaire.";}
  finally{setReviewBusy(false);}
@@ -511,7 +517,9 @@ async function applyReview(){
  setReviewBusy(true);
  try{
   const before=await cloudCount(review.category);
-  if(!before.entries.some(s=>String(s.id)===String(review.sample.id)&&s.label===review.label))throw Error("Fichier brut introuvable ou modifié.");
+  const original=before.entries.find(s=>String(s.id)===String(review.sample.id));
+   if(!original||original.label!==review.label||original.isDisabled!==false||!(original.totalLengthMs>2000))throw Error("Fichier brut actif introuvable ou modifié.");
+   if(![1000,1500].includes(review.segmentMs))throw Error("Durée de découpage non confirmée.");
   review.submitted=true;
   const response=await studioGet(PROJECT+"/raw-data/"+encodeURIComponent(review.sample.id)+"/segment",connection.key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({segments})});
   if(response.success!==true)throw Error("Découpage non confirmé.");
@@ -519,8 +527,19 @@ async function applyReview(){
   for(let i=0;i<15;i++){
    const after=await cloudCount(review.category);
    const created=after.entries.filter(s=>s.label===review.label&&!old.has(String(s.id)));
-   if(created.length===segments.length&&!after.entries.some(s=>String(s.id)===String(review.sample.id))){
-    finishReview(created.length+" nouveau(x) fichier(s) confirmé(s) dans "+review.category+". Vérifier leur contenu dans Studio.");return;
+   if(created.length===segments.length&&created.every(s=>activeClip(s,review.segmentMs))){
+    const source=after.entries.find(s=>String(s.id)===String(review.sample.id));
+    if(!source||source.isDisabled===true){
+     finishReview(created.length+" clips actifs confirmés. "+(source?"Brut conservé et désactivé.":"Brut absent de la liste courante.")+" Vérifier leur contenu dans Studio.");return;
+    }
+    if(source.isDisabled!==false||source.label!==review.label||!(source.totalLengthMs>2000)||Math.abs(source.totalLengthMs-original.totalLengthMs)>75)throw Error("État du brut ambigu : vérifier dans Studio, aucune désactivation automatique.");
+    const archived=await studioGet(PROJECT+"/raw-data/"+encodeURIComponent(source.id)+"/disable",connection.key,{method:"POST"});
+    if(archived.success!==true)throw Error("Désactivation du brut non confirmée.");
+    const checked=await cloudCount(review.category);
+    const retained=checked.entries.find(s=>String(s.id)===String(source.id));
+    if(retained&&retained.isDisabled!==true)throw Error("Le brut n'est pas confirmé comme désactivé.");
+    if(!created.every(s=>checked.entries.some(t=>String(t.id)===String(s.id)&&t.label===review.label&&activeClip(t,review.segmentMs))))throw Error("Clips non retrouvés après désactivation du brut.");
+    finishReview(created.length+" clips actifs confirmés. Brut désactivé sans demande de suppression. Vérifier leur contenu dans Studio.");return;
    }
    await pause(2000);
   }
@@ -533,8 +552,9 @@ async function manualReview(){
  setReviewBusy(true);
  try{
   const data=await cloudCount(review.category);
-  if(data.entries.some(s=>String(s.id)===String(review.sample.id)&&s.label===review.label))throw Error("Le fichier brut est toujours présent sous le label de collecte. Découper ou retirer le brut dans Studio avant de poursuivre.");
-  finishReview("Fichier brut traité ou retiré dans Studio. Les compteurs reflètent les fichiers réels, pas leur qualité.");
+  const source=data.entries.find(s=>String(s.id)===String(review.sample.id));
+  if(source&&source.isDisabled!==true)throw Error("Le fichier source est encore actif ou son statut est inconnu. Désactiver le brut conservé dans Studio avant de poursuivre, sans le supprimer.");
+  finishReview("Fichier brut désactivé ou absent de la liste. Les compteurs reflètent les clips actifs de durée cible, pas leur qualité.");
  }catch(e){el("reviewStatus").textContent=e.message;}
  finally{setReviewBusy(false);await cloudRefresh();}
 }
