@@ -28,6 +28,16 @@
 <div class="actions"><button type="button" class="secondary" id="cloudRefresh">Actualiser le dataset et la carte</button><a class="link" href="https://studio.edgeimpulse.com/studio/1201334/acquisition/training" target="_blank" rel="noopener">Data acquisition ↗</a></div>
 <p class="status" id="cloudStatus" role="status"></p>
 </section>
+<section aria-labelledby="pilotTitle">
+<h2 id="pilotTitle">Test pilote — acquisition depuis l’extension</h2>
+<p>Un seul enregistrement réel de 10 s, à 16 kHz, dans le jeu d’apprentissage sous le label <strong>pilot_resistance</strong>. Ce label temporaire évite de mélanger un essai technique avec les six classes du modèle.</p>
+<p class="muted">Au signal « PARLER », répéter naturellement « résistance » toutes les deux secondes, jusqu’à « STOP ». Le repère visuel couvre environ 15 s pour tenir compte de la latence. Le début exact de la capture n’est pas encore synchronisé avec le guide.</p>
+<div id="pilotStage" class="stage" style="min-height:110px;margin-bottom:12px" aria-live="polite">
+<span id="pilotPhase" class="muted">EN ATTENTE DE LA CARTE</span><div id="pilotCue" class="cue" style="font-size:clamp(22px,3vw,34px)">Test pilote</div>
+</div>
+<div class="actions"><button type="button" id="pilotStart" disabled>Lancer une acquisition réelle</button><a class="link" href="https://studio.edgeimpulse.com/studio/1201334/acquisition/training" target="_blank" rel="noopener">Écouter dans Studio ↗</a></div>
+<p class="status" id="pilotStatus" role="status">Attendre la confirmation du rôle Admin et de la connexion distante.</p>
+</section>
 <section>
 <h2>Préparer l’enregistrement</h2>
 <div class="settings">
@@ -39,7 +49,7 @@
 <li>Disposer les deux fenêtres côte à côte. Cliquer sur <strong>Start sampling</strong> dans Edge Impulse, puis sur <strong>Lancer le guide</strong> quand l’acquisition débute.</li>
 <li>Suivre les indications visuelles, sans toucher ni déplacer la carte.</li>
 </ol>
-<p class="small" style="margin-top:9px">Le guide ne déclenche pas l’Arduino : l’acquisition et l’envoi restent gérés par Edge Impulse. Le chronométrage est synchronisé manuellement. Aucun bip ni fichier audio local. La clé de lecture est transmise par Studio et conservée uniquement en mémoire.</p>
+<p class="small" style="margin-top:9px">Le guide manuel ci-dessous ne déclenche pas l’Arduino ; le test pilote ci-dessus utilise l’API de Studio. Le chronométrage est synchronisé manuellement. Aucun bip ni fichier audio local. La clé de lecture est transmise par Studio et conservée uniquement en mémoire.</p>
 </section>
 <section>
 <div class="panel">
@@ -111,7 +121,7 @@ function idle(){
  el("validation").hidden=true;lock(false);renderCounts();
 }
 function progress(t){const pct=Math.min(100,Math.max(0,t/DURATION*100));el("fill").style.width=pct+"%";el("track").setAttribute("aria-valuenow",Math.round(pct));}
-function lock(active){label.disabled=active;split.disabled=active;el("start").disabled=active;el("cancel").disabled=!active;el("reset").disabled=active;}
+function lock(active){label.disabled=active;split.disabled=active;el("start").disabled=active;el("cancel").disabled=!active;el("reset").disabled=active;if(el("pilotStart").dataset.ready==="yes")updatePilotButton();}
 function display(now){
  if(!run)return;
  const t=Math.max(0,(now-run.start)/1000);
@@ -152,7 +162,8 @@ idle();save();
 
 /* Studio extension: lecture seule, sans stockage de la clé ni téléchargement audio. */
 const STUDIO="https://studio.edgeimpulse.com", PROJECT=1201334;
-let connection=null, cloudBusy=false;
+let connection=null, cloudBusy=false, pilotDevice=null, pilotBusy=false, pilotUsed=false;
+const PILOT_LABEL="pilot_resistance", PILOT_LENGTH=10000, PILOT_DEVICE="04:a1:65:1b:03:ca";
 function requestStudioKey(){
  return new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>{window.removeEventListener("message",receive);reject(new Error("Studio ne répond pas. Rouvrir l’extension depuis Studio."));},10000);
@@ -164,8 +175,8 @@ function requestStudioKey(){
   window.parent.postMessage({type:"REQUEST_API_KEY"},STUDIO);
  });
 }
-async function studioGet(path,key){
- const response=await fetch(STUDIO+"/v1/api/"+path,{headers:{"x-api-key":key},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)});
+async function studioGet(path,key,options={}){
+ const response=await fetch(STUDIO+"/v1/api/"+path,{...options,headers:{"x-api-key":key,...options.headers},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)});
  if(response.status===401)throw new Error("Clé expirée ou refusée : recharger l’extension dans Studio (401).");
  if(response.status===403)throw new Error("Accès refusé pour ce rôle (403).");
  if(!response.ok)throw new Error("Erreur Studio "+response.status+".");
@@ -194,7 +205,7 @@ function cloudTable(counts={}){
 async function cloudCount(splitName){
  const counts=Object.fromEntries(LABELS.map(([id])=>[id,0]));
  let offset=0,total=null;
- const seen=new Set();
+ const seen=new Set(),pilotSamples=[];
  do{
   const query=new URLSearchParams({category:splitName,limit:"100",offset:String(offset)});
   const page=await studioGet(PROJECT+"/raw-data?"+query,connection.key);
@@ -207,13 +218,15 @@ async function cloudCount(splitName){
    seen.add(sample.id);
    if(typeof sample.label!=="string"&&sample.label!==null)throw new Error("Format label inattendu.");
    if(Object.hasOwn(counts,sample.label))counts[sample.label]++;
+   if(sample.label===PILOT_LABEL)pilotSamples.push({id:sample.id,filename:sample.filename??sample.name??null});
   }
   offset+=page.samples.length;
   if(offset>total)throw new Error("Dataset modifié pendant la lecture. Actualiser.");
  }while(offset<total);
- return {counts,total};
+ return {counts,total,pilotSamples};
 }
 async function cloudDevices(){
+ pilotDevice=null;
  const response=await studioGet(PROJECT+"/devices",connection.key);
  if(!Array.isArray(response.devices))throw new Error("Format de liste des appareils inattendu.");
  const devices=response.devices.filter(d=>/nano.*33.*ble|arduino.*nano/i.test([d.name,d.deviceType].join(" "))||d.sensors?.some(s=>/microphone/i.test(s.name??"")));
@@ -222,12 +235,13 @@ async function cloudDevices(){
   const connected=d.remoteMgmtMode!=null?d.remoteMgmtMode==="ingestion":d.remote_mgmt_connected===true;
   const mic=d.sensors?.find(s=>/microphone/i.test(s.name??""));
   const rate=mic?.frequencies?.some(f=>Number(f)===16000);
+  if(connected&&rate&&typeof d.deviceId==="string"&&d.deviceId.toLowerCase()===PILOT_DEVICE&&(!mic.maxSampleLengthS||mic.maxSampleLengthS>=10))pilotDevice={id:d.deviceId,sensor:mic.name};
   return (d.name||d.deviceType||"Appareil")+" — "+(connected?"connecté en acquisition distante":"non disponible en acquisition distante")+
    " ; "+(mic?(rate?"microphone 16 kHz proposé":"microphone détecté, fréquence 16 kHz non confirmée"):"microphone non déclaré");
  }).join(" | ");
 }
 async function cloudRefresh(){
- if(cloudBusy)return;cloudBusy=true;el("cloudRefresh").disabled=true;
+ if(cloudBusy||pilotBusy)return;cloudBusy=true;pilotDevice=null;updatePilotButton();el("cloudRefresh").disabled=true;
  el("cloudStatus").textContent="Lecture du dataset en cours…";cloudTable();
  try{
   if(!connection)connection=await connectCloud();
@@ -240,8 +254,77 @@ async function cloudRefresh(){
   for(const [name,result] of [["Apprentissage",training],["Test",testing]])status.push(name+" : "+(result.status==="fulfilled"?result.value.total+" fichier(s) au total":result.reason.message));
   el("cloudStatus").textContent=status.join(" | ")+" — "+new Date().toLocaleTimeString("fr-FR");
  }catch(error){connection=null;el("cloudAuth").textContent="Connexion non établie. "+error.message;el("cloudDevice").textContent="Carte : état non vérifié.";el("cloudStatus").textContent="Aucun chiffre Studio confirmé.";}
- finally{cloudBusy=false;el("cloudRefresh").disabled=false;}
+ finally{cloudBusy=false;el("cloudRefresh").disabled=false;updatePilotButton();}
 }
+
+function updatePilotButton(){
+ const ready=connection?.role==="admin"&&pilotDevice!==null;
+ el("pilotStart").disabled=!ready||cloudBusy||pilotBusy||pilotUsed||!!run||!!pending;
+ if(!pilotUsed&&!pilotBusy){
+  el("pilotPhase").textContent=ready?"PRÊT":"EN ATTENTE DE LA CARTE";
+  el("pilotStatus").textContent=ready?"Carte et microphone disponibles. Un clic envoie une demande de capture à Studio.":"Rôle Admin et connexion distante à la carte 04:A1:65:1B:03:CA requis.";
+ }
+}
+function pilotView(phase,cue,style=""){
+ el("pilotStage").className="stage "+style;el("pilotPhase").textContent=phase;el("pilotCue").textContent=cue;
+}
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function startPilot(){
+ if(pilotBusy||pilotUsed||cloudBusy||run||pending||connection?.role!=="admin"||!pilotDevice)return;
+ pilotBusy=true;lock(true);el("cancel").disabled=true;el("cloudRefresh").disabled=true;
+ let sent=false, timer=null;
+ try{
+  pilotView("PRÉPARATION","Rester silencieux");
+  el("pilotStatus").textContent="Vérification de la carte et des fichiers existants…";
+  await cloudDevices();
+  if(!pilotDevice)throw new Error("La carte n’est plus disponible à distance.");
+  const baseline=await cloudCount("training");
+  const oldIds=new Set(baseline.pilotSamples.map(s=>String(s.id)));
+  for(let n=3;n>0;n--){pilotView("PRÉPARATION","Début dans "+n);await pause(1000);}
+  const device=pilotDevice;
+  const started=performance.now();
+  function tick(){
+   const remaining=Math.max(0,Math.ceil(15-(performance.now()-started)/1000));
+   if(remaining>0)pilotView("PARLER — "+remaining+" s","Résistance","speak");
+   else pilotView("STOP","Envoi et vérification","finished");
+  }
+  tick();timer=setInterval(tick,150);
+  sent=true;pilotUsed=true;
+  const ack=await studioGet(PROJECT+"/device/"+encodeURIComponent(device.id)+"/start-sampling",connection.key,{
+   method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({label:PILOT_LABEL,lengthMs:PILOT_LENGTH,category:"training",intervalMs:1000/16000,sensor:device.sensor})
+  });
+  if(ack.success!==true)throw new Error("La demande n’a pas été confirmée par Studio.");
+  el("pilotStatus").textContent="Demande acceptée"+(ack.id!=null?" (référence "+String(ack.id)+")":"")+". Le démarrage physique n’est pas encore confirmé.";
+  await pause(Math.max(0,15000-(performance.now()-started)));
+  clearInterval(timer);timer=null;pilotView("STOP","Recherche du fichier","finished");
+  const deadline=performance.now()+90000;
+  while(performance.now()<deadline){
+   const snapshot=await cloudCount("training");
+   const added=snapshot.pilotSamples.filter(s=>!oldIds.has(String(s.id)));
+   if(added.length===1){
+    const sample=added[0];
+    pilotView("FICHIER PRÉSENT DANS STUDIO","Acquisition reçue","finished");
+    el("pilotStatus").textContent="Nouveau fichier confirmé : ID "+sample.id+(sample.filename?" — "+sample.filename:"")+". Écouter et vérifier la durée dans Studio. Le label temporaire n’est pas compté dans les six classes.";
+    return;
+   }
+   if(added.length>1)throw new Error("Plusieurs nouveaux fichiers pilotes : vérifier manuellement lequel correspond au test.");
+   el("pilotStatus").textContent="Capture demandée. Attente du fichier sur Edge Impulse ("+Math.max(0,Math.ceil((deadline-performance.now())/1000))+" s)…";
+   await pause(2500);
+  }
+  throw new Error("Aucun nouveau fichier confirmé dans le délai. Vérifier le dataset, le statut de la carte et le journal dans Studio.");
+ }catch(error){
+  if(timer!==null)clearInterval(timer);
+  pilotView(sent?"STOP — NON CONFIRMÉ":"TEST NON LANCÉ",sent?"Vérifier Studio":"Vérifier la connexion");
+  el("pilotStatus").textContent=error.message+(sent?" Ne pas relancer avant d’avoir vérifié dans Studio si une capture est en cours ou est arrivée.":"");
+ }finally{
+  if(timer!==null)clearInterval(timer);
+  pilotBusy=false;lock(false);el("cloudRefresh").disabled=false;
+  await cloudRefresh();updatePilotButton();
+ }
+}
+el("pilotStart").dataset.ready="yes";
+el("pilotStart").addEventListener("click",startPilot);
+
 el("cloudRefresh").addEventListener("click",cloudRefresh);
 cloudTable();cloudRefresh();
 if(window.parent!==window&&typeof ResizeObserver==="function")new ResizeObserver(()=>window.parent.postMessage({type:"IFRAME_HEIGHT",height:document.body.scrollHeight},STUDIO)).observe(document.body);
