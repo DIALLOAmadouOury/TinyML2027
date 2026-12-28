@@ -1,24 +1,21 @@
 # Acquisition audio sur Edge Impulse
 
-## Guide de collecte
+## Protocole
 
-Le fichier [guide_acquisition.html](guide_acquisition.html) est un assistant visuel intégré à Studio. Il n'enregistre aucun son et ne contrôle pas le port série : Edge Impulse acquiert et stocke les données du microphone PDM. Le guide affiche quatre créneaux de parole dans une acquisition de 10 s et permet de tenir un suivi déclaratif des clips acceptés.
+Le microphone PDM de l'Arduino Nano 33 BLE Sense acquiert des signaux à 16 kHz. Edge Impulse stocke les acquisitions et entraîne le modèle. Le guide [guide_acquisition.html](guide_acquisition.html) est une extension locale qui pilote la carte via l'API Studio, sans conserver de fichier audio sur disque ni de clé API.
 
-1. Servir le dossier `1-EdgeImpulse` avec le serveur Python local (`python -m http.server 8080 --bind 127.0.0.1`) et ouvrir l’extension **Acquisition guidée TinyML** dans Studio. Configurer l’URL `http://localhost:8080/guide_acquisition.html`, l’échange de clé via postMessage et le rôle Read-only.
-2. Connecter l'Arduino à Edge Impulse, choisir le jeu **Training** ou **Testing**, le capteur **Built-in microphone**, 16 kHz, 10 000 ms, et le label indiqué dans le guide.
-3. Mettre les deux fenêtres côte à côte. Déclencher l'acquisition dans Edge Impulse et démarrer le guide lorsque l'enregistrement commence.
-4. Suivre les consignes visuelles. Aucun bip n'est utilisé pour ne pas polluer les données. Pour `noise`, ne pas parler ; pour `unknown`, prononcer les mots proposés, différents des quatre cibles.
-5. Contrôler et écouter l'enregistrement ; découper les mots complets avec **Split sample** et saisir dans le guide le nombre réellement conservé. Pour le bruit, découper des segments représentatifs sans parole cible.
+1. Servir le dossier `1-EdgeImpulse` avec le serveur Python local (`python -m http.server 8080 --bind 127.0.0.1`). Ouvrir l'extension dans Studio (URL : `http://localhost:8080/guide_acquisition.html`, authentification postMessage, rôle Admin, accès limité au projet).
+2. Connecter la carte depuis Data acquisition et garder cet onglet ouvert pour maintenir la connexion distante.
+3. Sélectionner la classe et le jeu Training ou Testing, puis lancer un lot de 10 s. Suivre les signaux visuels : prononcer une fois le mot pendant chaque créneau, conserver le silence pendant les pauses. Pour `unknown`, prononcer les mots différents proposés ; pour `noise`, ne pas parler. Le guidage de 15 s couvre la latence de la demande sans prétendre être synchronisé précisément avec le démarrage physique.
+4. Attendre la confirmation d'un nouvel identifiant de fichier dans Studio. Le délai affiché inclut l'acquisition et le transfert. Le lot complet n'est pas encore un ensemble de clips validés.
+5. Écouter l'audio dans Studio ou via le lecteur de l'extension (mémoire du navigateur uniquement). Pour la parole, demander les propositions de découpage à l'API Studio `find-segments` et vérifier leurs limites. Cocher uniquement les segments complets et pertinents, confirmer puis appliquer `segment`. Le résultat est contrôlé à partir des nouveaux identifiants du dataset ; en cas de réponse ambiguë, ne pas répéter l'opération sans vérifier Studio.
+6. Pour le bruit ambiant, utiliser le découpage fixe dans Studio. Pour un résultat de mauvaise qualité ou un échec de découpage, traiter ou retirer le lot brut manuellement avant de relancer. Le guide manuel reste disponible en secours.
 
-Le guide est synchronisé manuellement : contrôler les marges et le découpage à partir de la forme d'onde réelle. Il ne valide pas automatiquement la qualité des données. Le tableau Studio interroge le dataset via son API en lecture seule et affiche le nombre de fichiers par label et par jeu, sans télécharger l’audio. Le statut de l’appareil indique si Studio le signale connecté en acquisition distante ; il ne constitue pas un test de prise de son. Les compteurs de clips contrôlés restent déclaratifs et distincts. Le CSV affiché est facultatif. Le corpus audio reste sur Edge Impulse.
+La durée de clip initiale proposée est 1,5 s en raison des mots français longs, notamment microcontrôleur ; elle reste à confirmer sur les premiers découpages. Conserver une durée cohérente dans toutes les classes et définir la fenêtre du modèle en conséquence. Un seuil de détection de segments n'est pas une validation du contenu : conserver des mots complets et variés et éviter les clips tronqués ou mal étiquetés. Ne commencer l'entraînement qu'une fois tous les bruts et labels temporaires traités.
 
-## Test pilote automatique
+## Validation du pilote
 
-Avec une extension configurée avec le rôle Admin, et après connexion distante de la carte, le bouton **Lancer une acquisition réelle** envoie une demande de capture à l’API officielle de Studio (`start-sampling`). L’essai utilise le microphone à 16 kHz, une durée de 10 s et le label temporaire `pilot_resistance` dans le jeu d’apprentissage. Pendant le repère visuel de 15 s, prononcer le mot résistance à intervalles réguliers. Le guide vérifie l’apparition d’un nouvel identifiant de fichier dans Studio ; il ne valide pas le contenu audio. Écouter l’essai, vérifier sa durée et retirer le fichier temporaire avant l’entraînement (ou le relabelliser et le découper si le contenu convient). Ne pas lancer deux acquisitions simultanément. En cas d’échec ou de délai dépassé, vérifier le dataset dans Studio avant de réessayer.
-
-## Limites de l’intégration
-
-L’extension ne peut pas accéder directement au port USB/série ni au microphone dans l’iframe de Studio. La connexion à la carte reste gérée par Edge Impulse. Le déclenchement automatique est limité au test pilote ; la synchronisation précise des créneaux de parole avec le démarrage physique n’est pas encore validée. Les séries de collecte restent manuelles tant que le pilote n’est pas écouté et vérifié. La clé transmise par Studio demeure en mémoire seulement et n’est jamais enregistrée dans le dépôt.
+Le premier essai réel a créé le fichier `pilot_resistance.7arudrp3` (ID 3289883589) sur Edge Impulse. Le contenu a été contrôlé par écoute dans Studio et le délai total annoncé est d'environ 100 s. Ce label temporaire est à retirer du dataset final ou à relabelliser et découper s'il est exploitable. Les opérations de découpage de la version actuelle nécessitent encore un essai réel ; elles ont été vérifiées sur des réponses API simulées.
 
 ## Dimensionnement initial
 
@@ -26,4 +23,4 @@ Quatre classes cibles : `resistance`, `relais`, `capacite`, `microcontroleur` ; 
 
 Projet Edge Impulse : https://studio.edgeimpulse.com/studio/1201334 (accès privé pendant la réalisation).
 
-La durée de fenêtre du modèle, les paramètres MFCC et l'évaluation seront documentés après l'acquisition et les essais.
+Les paramètres MFCC, la fenêtre et l'évaluation seront documentés après l'acquisition et les essais.
