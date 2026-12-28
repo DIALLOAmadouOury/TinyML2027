@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide d’acquisition audio — TinyML</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f7;--ink:#172a38;--muted:#526474;--line:#dce4e8;--accent:#0d736e;--accent-light:#e4f3ef;--warn:#94661d}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}main{max-width:980px;margin:auto;padding:28px 20px 36px}h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:0 0 7px;letter-spacing:-.7px}h2{font-size:18px;margin:0 0 12px}p{margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}.link{color:var(--accent);font-weight:650;white-space:nowrap}section{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}.settings{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}label{font-size:13px;font-weight:650;display:block;margin-bottom:5px}select,input{font:inherit;color:var(--ink);width:100%;padding:10px 12px;border:1px solid #bdcad0;border-radius:8px;background:white}button{font:inherit;font-weight:650;cursor:pointer;border:none;border-radius:8px;padding:10px 16px;background:var(--accent);color:white}button.secondary{background:#edf1f3;color:var(--ink)}button:disabled,select:disabled,input:disabled{opacity:.5;cursor:not-allowed}.panel{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:18px}.stage{text-align:center;border-radius:12px;background:#eef2f4;padding:24px 12px;min-height:180px;display:grid;align-content:center;gap:3px;transition:background .15s}.stage.speak{background:var(--accent-light);color:#07554f}.stage.pause{background:#fff4db;color:#745017}.stage.finished{background:#e8f0f8;color:#284e71}.cue{font-weight:750;font-size:clamp(24px,4.5vw,47px);overflow-wrap:anywhere;line-height:1.12}.timer{font-size:17px;font-variant-numeric:tabular-nums}.track{position:relative;height:10px;border-radius:10px;background:#dfe7ea;overflow:hidden;margin:16px 0 6px}.fill{height:100%;width:0;background:var(--accent)}.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 16px}.slot{padding:9px 5px;text-align:center;border:1px solid var(--line);border-radius:8px;font-size:12px}.slot.active{background:var(--accent-light);border-color:var(--accent);font-weight:700}.slot.done{background:#edf7f4;color:#17675e}.actions{display:flex;flex-wrap:wrap;gap:8px}.side{border-left:1px solid var(--line);padding-left:17px}.metric{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums}.small{font-size:12px;color:var(--muted)}.validation{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.validation .actions{margin-top:12px}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--muted)}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.status{min-height:20px;color:var(--muted);margin:10px 0 0;font-size:13px}.footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;margin-top:12px}.danger{color:#a64b37!important}.instructions{padding-left:21px;margin:0}.instructions li{margin:6px 0}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #e6ba5c;outline-offset:3px}
+@media(max-width:680px){main{padding:18px 12px}.top{display:block}.link{display:inline-block;margin-top:9px}section{padding:15px}.panel{grid-template-columns:1fr}.side{border-left:none;border-top:1px solid var(--line);padding:12px 0 0}.settings{grid-template-columns:1fr}.stage{min-height:140px}.slots{gap:4px}button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div><h1>Acquisition audio guidée</h1><p class="muted">TinyML · Arduino Nano 33 BLE Sense · PDM 16 kHz</p></div>
+<a class="link" href="https://studio.edgeimpulse.com/studio/1201334" target="_blank" rel="noopener">Ouvrir Edge Impulse ↗</a>
+</header>
+<section>
+<h2>Préparer l’enregistrement</h2>
+<div class="settings">
+<div><label for="label">Classe (label Edge Impulse)</label><select id="label"></select></div>
+<div><label for="split">Jeu de données</label><select id="split"><option value="training">Apprentissage</option><option value="testing">Test indépendant</option></select></div>
+</div>
+<ol class="instructions" style="margin-top:14px">
+<li>Dans Edge Impulse, sélectionner le jeu correspondant, le même label, <strong>Built-in microphone</strong>, <strong>16 000 Hz</strong> et <strong>10 000 ms</strong>.</li>
+<li>Disposer les deux fenêtres côte à côte. Cliquer sur <strong>Start sampling</strong> dans Edge Impulse, puis sur <strong>Lancer le guide</strong> quand l’acquisition débute.</li>
+<li>Suivre les indications visuelles, sans toucher ni déplacer la carte.</li>
+</ol>
+<p class="small" style="margin-top:9px">Le guide ne déclenche pas l’Arduino : l’acquisition et l’envoi restent gérés par Edge Impulse. Le chronométrage est synchronisé manuellement. Aucun bip, aucune donnée audio, aucune clé API.</p>
+</section>
+<section>
+<div class="panel">
+<div>
+<div id="stage" class="stage" aria-live="polite">
+<span id="phase" class="muted">PRÊT</span>
+<div id="cue" class="cue">Résistance</div>
+<div id="clock" class="timer">0,0 / 10,0 s</div>
+</div>
+<div class="track" role="progressbar" aria-label="Temps écoulé" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="track"><div class="fill" id="fill"></div></div>
+<div id="slots" class="slots"></div>
+<div class="actions">
+<button type="button" id="start">Lancer le guide</button>
+<button type="button" id="cancel" class="secondary" disabled>Annuler</button>
+</div>
+<div class="validation" id="validation" hidden>
+<label for="accepted">Nombre de clips valides après contrôle et découpage dans Edge Impulse</label>
+<input id="accepted" type="number" step="1" min="0" max="4" value="4">
+<div class="actions"><button id="validate">Valider les clips</button><button id="reject" class="secondary">Rejeter / recommencer</button></div>
+<p class="small" style="margin-top:8px">Ne compter que les clips réellement enregistrés dans le bon jeu, avec un mot complet (ou un exemple noise/unknown valide).</p>
+</div>
+<p class="status" id="status" role="status"></p>
+</div>
+<aside class="side">
+<div class="small">Clips validés pour cette classe</div>
+<div class="metric" id="goal">0 / 40</div>
+<p class="muted" id="description">Prononcer le mot affiché pendant chaque créneau vert.</p>
+<p class="small">Objectif initial : 40 clips d’apprentissage et 10 clips de test par classe. Réserver les acquisitions entières à un seul jeu avant découpage.</p>
+<p class="small">Les compteurs sont déclaratifs : ils ne lisent pas le dataset Edge Impulse.</p>
+</aside>
+</div>
+</section>
+<section>
+<h2>Suivi des six classes</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Classe</th><th class="num">Apprentissage / 40</th><th class="num">Test / 10</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<div class="footer"><button class="secondary" id="export" type="button">Exporter le suivi CSV</button><button class="secondary danger" id="reset" type="button">Réinitialiser les compteurs</button></div>
+<p class="status" id="storageStatus" role="status"></p>
+</section>
+</main>
+<script>
+"use strict";
+const LABELS=[["resistance","Résistance"],["relais","Relais"],["capacite","Capacité"],["microcontroleur","Microcontrôleur"],["noise","Bruit ambiant"],["unknown","Autres mots"]];
+const OTHER=["ordinateur","bonjour","transistor","fenêtre","téléphone","bonjour","diode","mesure","papier","interrupteur","document","moteur","circuit","batterie","chaise","réseau","capteur","clavier","écran","table"];
+const SLOTS=[[0.65,2.15],[2.9,4.4],[5.15,6.65],[7.4,8.9]];
+const DURATION=10,KEY="tinyml-kws-guide-v1";
+const el=id=>document.getElementById(id);
+let records=[], storageOK=true, run=null, frame=null, pending=null;
+try{const saved=localStorage.getItem(KEY);if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))records=parsed.filter(r=>LABELS.some(l=>l[0]===r.label)&&["training","testing"].includes(r.split)&&Number.isInteger(r.clips)&&r.clips>=0&&r.clips<=5);}}catch(e){storageOK=false;}
+const label=el("label"),split=el("split");
+LABELS.forEach(([value,text])=>{const o=document.createElement("option");o.value=value;o.textContent=text;label.appendChild(o);});
+function textFor(value){return LABELS.find(x=>x[0]===value)[1];}
+function count(l,s){return records.filter(x=>x.label===l&&x.split===s).reduce((a,r)=>a+r.clips,0);}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(records));}catch(e){storageOK=false;}el("storageStatus").textContent=storageOK?"Suivi enregistré localement dans ce navigateur (compteurs uniquement).":"Stockage local indisponible : exporter le CSV avant de fermer cette page.";}
+function renderCounts(){
+ const body=el("rows");body.replaceChildren();
+ for(const [id,title] of LABELS){const tr=document.createElement("tr");for(const [v,i] of [[title,0],[count(id,"training")+" / 40",1],[count(id,"testing")+" / 10",2]]){const td=document.createElement("td");td.textContent=v;if(i)td.className="num";tr.appendChild(td);}body.appendChild(tr);}
+ el("goal").textContent=count(label.value,split.value)+" / "+(split.value==="training"?40:10);
+}
+function pickUnknown(){const pool=[...new Set(OTHER)];for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return pool.slice(0,4);}
+function idle(){
+ el("stage").className="stage";el("phase").textContent="PRÊT";el("cue").textContent=textFor(label.value);el("clock").textContent="0,0 / 10,0 s";progress(0);
+ el("slots").replaceChildren();
+ for(let i=0;i<4;i++){const s=document.createElement("div");s.className="slot";s.textContent=label.value==="noise"?"Bruit ambiant":"Mot "+(i+1);el("slots").appendChild(s);}
+ el("description").textContent=label.value==="noise"?"Ne pas parler ; conserver des bruits ambiants naturels.":label.value==="unknown"?"Prononcer le mot différent affiché à chaque créneau.":"Prononcer le mot affiché pendant chaque créneau vert.";
+ el("validation").hidden=true;lock(false);renderCounts();
+}
+function progress(t){const pct=Math.min(100,Math.max(0,t/DURATION*100));el("fill").style.width=pct+"%";el("track").setAttribute("aria-valuenow",Math.round(pct));}
+function lock(active){label.disabled=active;split.disabled=active;el("start").disabled=active;el("cancel").disabled=!active;el("reset").disabled=active;}
+function display(now){
+ if(!run)return;
+ const t=Math.max(0,(now-run.start)/1000);
+ progress(t);el("clock").textContent=Math.min(t,DURATION).toFixed(1).replace(".",",")+" / 10,0 s";
+ let idx=SLOTS.findIndex(s=>t>=s[0]&&t<s[1]);
+ [...el("slots").children].forEach((n,i)=>n.className="slot"+(i===idx?" active":t>=SLOTS[i][1]?" done":""));
+ if(t>=DURATION){
+  pending={label:run.label,split:run.split,words:run.words};
+  run=null;frame=null;el("stage").className="stage finished";el("phase").textContent="GUIDE TERMINÉ";el("cue").textContent="Contrôler le clip";el("clock").textContent="10,0 / 10,0 s";el("cancel").disabled=true;
+  el("accepted").max=pending.label==="noise"?5:4;el("accepted").value=pending.label==="noise"?5:4;el("validation").hidden=false;
+  el("status").textContent="Vérifier l’audio et découper dans Edge Impulse, puis indiquer le nombre de clips effectivement acceptés.";return;
+ }
+ if(run.label==="noise"){el("stage").className="stage pause";el("phase").textContent="BRUIT AMBIANT";el("cue").textContent="Ne pas parler";}
+ else if(idx>=0){el("stage").className="stage speak";el("phase").textContent="PRONONCER — "+(idx+1)+"/4";el("cue").textContent=run.words[idx];}
+ else{el("stage").className="stage pause";el("phase").textContent="PAUSE";el("cue").textContent="Silence";}
+ frame=requestAnimationFrame(display);
+}
+el("start").addEventListener("click",()=>{
+ if(run||pending)return;
+ const words=label.value==="unknown"?pickUnknown():Array(4).fill(textFor(label.value));
+ run={label:label.value,split:split.value,words,start:performance.now()};
+ [...el("slots").children].forEach((n,i)=>{n.textContent=label.value==="noise"?"Bruit ambiant":String(i+1)+" · "+words[i];});
+ lock(true);el("status").textContent="Guide en cours. Les enregistrements se font dans Edge Impulse.";frame=requestAnimationFrame(display);
+});
+el("cancel").addEventListener("click",()=>{if(frame!==null)cancelAnimationFrame(frame);frame=null;run=null;pending=null;idle();el("status").textContent="Guide annulé. Vérifier ou supprimer l’acquisition correspondante dans Edge Impulse."});
+el("validate").addEventListener("click",()=>{
+ if(!pending)return;
+ const n=el("accepted").valueAsNumber, max=pending.label==="noise"?5:4;
+ if(!Number.isInteger(n)||n<0||n>max){el("status").textContent="Saisir un nombre entier entre 0 et "+max+".";return;}
+ records.push({date:new Date().toISOString(),label:pending.label,split:pending.split,clips:n});pending=null;save();idle();el("status").textContent=n+" clip(s) comptabilisé(s).";
+});
+el("reject").addEventListener("click",()=>{pending=null;idle();el("status").textContent="Aucun clip comptabilisé. Retirer les clips rejetés du dataset Edge Impulse si nécessaire."});
+label.addEventListener("change",()=>{idle();el("status").textContent="";});
+split.addEventListener("change",()=>{idle();el("status").textContent="";});
+el("reset").addEventListener("click",()=>{if(run||pending)return;if(confirm("Effacer uniquement le suivi local ? Le dataset Edge Impulse ne sera pas modifié.")){records=[];save();idle();el("status").textContent="Compteurs réinitialisés.";}});
+el("export").addEventListener("click",()=>{const csv=["date_iso,classe,jeu,clips_valides",...records.map(r=>[r.date,r.label,r.split,r.clips].join(","))].join("\n")+"\n";const u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=u;a.download="suivi_acquisition_audio.csv";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+idle();save();
+</script>
+</body>
+</html>
