@@ -12,9 +12,13 @@ Le fichier [guide_acquisition.html](guide_acquisition.html) est un assistant vis
 
 Le guide est synchronisé manuellement : contrôler les marges et le découpage à partir de la forme d'onde réelle. Il ne valide pas automatiquement la qualité des données. Le tableau Studio interroge le dataset via son API en lecture seule et affiche le nombre de fichiers par label et par jeu, sans télécharger l’audio. Le statut de l’appareil indique si Studio le signale connecté en acquisition distante ; il ne constitue pas un test de prise de son. Les compteurs de clips contrôlés restent déclaratifs et distincts. Le CSV affiché est facultatif. Le corpus audio reste sur Edge Impulse.
 
+## Test pilote automatique
+
+Avec une extension configurée avec le rôle Admin, et après connexion distante de la carte, le bouton **Lancer une acquisition réelle** envoie une demande de capture à l’API officielle de Studio (`start-sampling`). L’essai utilise le microphone à 16 kHz, une durée de 10 s et le label temporaire `pilot_resistance` dans le jeu d’apprentissage. Pendant le repère visuel de 15 s, prononcer le mot résistance à intervalles réguliers. Le guide vérifie l’apparition d’un nouvel identifiant de fichier dans Studio ; il ne valide pas le contenu audio. Écouter l’essai, vérifier sa durée et retirer le fichier temporaire avant l’entraînement (ou le relabelliser et le découper si le contenu convient). Ne pas lancer deux acquisitions simultanément. En cas d’échec ou de délai dépassé, vérifier le dataset dans Studio avant de réessayer.
+
 ## Limites de l’intégration
 
-L’extension ne peut pas accéder directement au port USB/série ni au microphone dans l’iframe de Studio. La connexion à la carte reste gérée par Edge Impulse. Le déclenchement automatique par API n’est pas encore activé ; vérifier d’abord que l’API voit la carte et les acquisitions réelles. La clé transmise par Studio demeure en mémoire seulement et n’est jamais enregistrée dans le dépôt.
+L’extension ne peut pas accéder directement au port USB/série ni au microphone dans l’iframe de Studio. La connexion à la carte reste gérée par Edge Impulse. Le déclenchement automatique est limité au test pilote ; la synchronisation précise des créneaux de parole avec le démarrage physique n’est pas encore validée. Les séries de collecte restent manuelles tant que le pilote n’est pas écouté et vérifié. La clé transmise par Studio demeure en mémoire seulement et n’est jamais enregistrée dans le dépôt.
 
 ## Dimensionnement initial
 
