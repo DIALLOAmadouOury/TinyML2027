@@ -106,11 +106,11 @@ La première implémentation divisait la fenêtre de 1,5 s en quatre subdivision
 
 L'extraction MFCC et la classification s'effectuent entièrement sur l'Arduino, sans connexion Internet.
 
-[Instructions de déploiement](2-ArduinoMicrophone/README.md)
+[Sketch Arduino](2-ArduinoMicrophone/audio_inference/audio_inference.ino) · [Instructions de déploiement](2-ArduinoMicrophone/README.md)
 
 ## 6. Visualiser et stabiliser les décisions avec Node-RED
 
-Le flow reçoit les messages série, décode le JSON et applique des seuils de confiance spécifiques aux classes. Ce post-traitement rejette les détections incertaines sans modifier les probabilités calculées par le modèle.
+Le flow reçoit les messages série, décode le JSON et applique des seuils de confiance spécifiques aux classes. Ce post-traitement rejette les détections incertaines sans modifier les probabilités calculées par le modèle. Le flow final fixe les seuils à 90 % pour capacité, 70 % pour microcontrôleur et résistance, et 55 % pour relais. Les classes `noise` et `unknown` restent distinctes des mots cibles.
 
 ![Flow Node-RED](doc/figures/10_flow_nodered.png)
 
@@ -118,7 +118,7 @@ Le dashboard permet de consulter les six probabilités, la classe prédite, le d
 
 La capture montre 137 ms d'extraction MFCC et 9 ms de classification, soit un temps de calcul cumulé de 146 ms. La cadence est de deux prédictions par seconde. Ces mesures ponctuelles ne comprennent ni la durée d'acquisition de la fenêtre, ni la transmission série, ni l'affichage.
 
-[Configuration et reproduction du flow](3-NodeRED/README.md)
+[Flow Node-RED](3-NodeRED/flows.json) · [Configuration et reproduction du flow](3-NodeRED/README.md)
 
 ## Conclusion
 
@@ -135,7 +135,7 @@ Le meilleur modèle en validation (87,5 %) n'atteint que 66,67 % sur le jeu ind�
 - [Déploiement Arduino](2-ArduinoMicrophone/README.md)
 - [Supervision Node-RED](3-NodeRED/README.md)
 
-Le sketch Arduino et le flow définitifs sont sauvegardés dans le projet local ; leur version exacte reste à synchroniser avec ce dépôt.
+Le sketch Arduino et le flow utilisés pour la supervision sont disponibles dans ce dépôt.
 
 ---
 
@@ -176,7 +176,7 @@ Dans *Deployment*, sélectionner **Arduino Library**, quantification **int8** et
 
 ### Étape 3 — Programmer l'Arduino
 
-Dans Arduino IDE, installer l'archive ZIP de bibliothèque exportée depuis Edge Impulse. Ouvrir le sketch d'inférence continue, sélectionner Arduino Nano 33 BLE Sense, compiler et téléverser.
+Dans Arduino IDE, installer l'archive ZIP de bibliothèque exportée depuis Edge Impulse. Ouvrir le [sketch d'inférence continue](2-ArduinoMicrophone/audio_inference/audio_inference.ino), sélectionner Arduino Nano 33 BLE Sense, compiler et téléverser.
 
 La configuration retenue est une fenêtre de 24 000 échantillons, trois subdivisions de 500 ms, un gain PDM de 127 et une liaison série USB à 115200 bauds. Le programme transmet un objet JSON par prédiction, avec la classe, la confiance, les latences et les six scores.
 
@@ -191,7 +191,7 @@ npm install -g node-red@5.0.12
 node-red.cmd
 ```
 
-Ouvrir `http://127.0.0.1:1880`, puis installer dans *Gérer la palette* les modules `node-red-node-serialport` (2.1.1) et `@flowfuse/node-red-dashboard` (1.41.0). Importer le flow final `flows.json`.
+Ouvrir `http://127.0.0.1:1880`, puis installer dans *Gérer la palette* les modules `node-red-node-serialport` (2.1.1) et `@flowfuse/node-red-dashboard` (1.41.0). Importer le [flow final `flows.json`](3-NodeRED/flows.json).
 
 Configurer la liaison série sur le port de l'Arduino (COM4 lors des essais), 115200 bauds, 8 bits, sans parité, 1 bit d'arrêt, découpage sur le saut de ligne `\n`. Fermer le moniteur série Arduino avant de déployer le flow.
 
@@ -199,4 +199,4 @@ Ouvrir `http://127.0.0.1:1880/dashboard/audio`. Tester d'abord le bruit ambiant,
 
 [Configuration Node-RED détaillée](3-NodeRED/README.md)
 
-> **État des fichiers de reproduction :** l'extension et les documents sont disponibles dans ce dépôt. Le corpus et la configuration exacte V3 restent dans Edge Impulse ; le sketch final et le flow `flows.json` sont encore à synchroniser depuis le projet local. Leur disponibilité est nécessaire pour reproduire exactement la démonstration ; les étapes ci-dessus décrivent la méthode suivie.
+> **Fichiers de reproduction :** l'extension, le sketch Arduino et le flow Node-RED sont disponibles dans ce dépôt. Le corpus, les réglages exacts de V3 et la bibliothèque d'inférence quantifiée à exporter restent accessibles via le projet Edge Impulse, sous réserve des autorisations nécessaires. Leur disponibilité est requise pour reproduire exactement le modèle utilisé.
