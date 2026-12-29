@@ -9,14 +9,14 @@ Le flow utilise les modules `node-red-node-serialport` (2.1.1) et `@flowfuse/nod
 ## Installation et reproduction
 
 1. Installer Node-RED et les deux modules via *Gérer la palette*.
-2. Importer le flow final (`flows.json`, enregistré dans la version locale du projet, à synchroniser avec le dépôt).
+2. Importer le [flow final `flows.json`](flows.json) depuis ce dépôt.
 3. Configurer le nœud Serial In sur le port de la carte (COM4 lors des essais), 115200 bauds, 8 bits, sans parité, 1 bit d'arrêt, découpage sur le saut de ligne `\n`, sortie chaîne de caractères.
 4. Fermer tout autre moniteur série et déployer. Le nœud JSON convertit les messages Arduino en objets ; le nœud de décision applique les seuils puis alimente le dashboard.
-5. Ouvrir `http://127.0.0.1:1880/dashboard/audio`. L'affichage est optimisé pour une page large ; le widget occupe 12 colonnes et 14 unités de hauteur.
+5. Ouvrir `http://127.0.0.1:1880/dashboard/audio`. L'affichage est optimisé pour une page large, dans un groupe de 12 colonnes.
 
 ![Flow de supervision](../doc/figures/10_flow_nodered.png)
 
-Le tableau de bord sert également à filtrer les décisions. L'export CSV contient les prédictions récentes, pas les enregistrements audio.
+Le nœud `Decision audio` applique les seuils de 90 % (capacité), 70 % (microcontrôleur et résistance) et 55 % (relais). Bruit et mot inconnu sont affichés séparément. Le dashboard conserve les prédictions pour consultation et export. L'export CSV contient les prédictions récentes, pas les enregistrements audio.
 
 Pour démarrer Node-RED sous Windows avec fnm si nécessaire :
 

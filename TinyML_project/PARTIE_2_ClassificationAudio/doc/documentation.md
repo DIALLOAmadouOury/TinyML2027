@@ -151,7 +151,7 @@ La capacité présente notamment un FAR de 36,5 % dans cet essai, ce qui confirm
 
 ## 6. Déploiement et inférence continue sur Arduino
 
-Le modèle V3 est exporté en bibliothèque Arduino quantifiée int8, avec le compilateur EON. Le programme initialise le microphone PDM à 16 kHz avec un gain de 127, utilise deux buffers audio et appelle `run_classifier_continuous`. Les premières prédictions ne sont émises qu'après le remplissage de la fenêtre complète.
+Le modèle V3 est exporté en bibliothèque Arduino quantifiée int8, avec le compilateur EON. Le [programme Arduino](../2-ArduinoMicrophone/audio_inference/audio_inference.ino) initialise le microphone PDM à 16 kHz avec un gain de 127, utilise deux buffers audio et appelle `run_classifier_continuous`. Les premières prédictions ne sont émises qu'après le remplissage de la fenêtre complète.
 
 Initialement, la fenêtre de 1,5 s était divisée en quatre blocs de 6 000 échantillons (375 ms). Les essais en direct ont révélé des détections très brèves et des confusions. La configuration retenue utilise trois blocs de 8 000 échantillons, soit 500 ms ; ce pas est un multiple entier de la trame MFCC de 20 ms. La fenêtre globale reste de 24 000 échantillons. Le comportement a paru plus stable pendant les essais, mais aucun gain d'exactitude chiffré n'a été validé après cette modification.
 
@@ -167,7 +167,7 @@ Le dashboard du système réel montre, lors d'un essai à trois subdivisions, 13
 
 Chaque prédiction est transmise sur USB série à 115200 bauds sous forme d'un objet JSON contenant l'identifiant de prédiction, le temps Arduino, la classe maximale, la confiance, les temps de calcul et les six scores.
 
-Le flow reçoit la ligne série, décode le JSON, applique une décision puis transmet le résultat au dashboard. Les scores du modèle sont préservés. Des seuils de confiance spécifiques permettent de rejeter les prédictions incertaines : un seuil plus élevé pour `capacite` et plus faible pour `relais`. Les classes `noise` et `unknown` ne sont pas acceptées comme mots cibles. Le dernier réglage proposé après les essais est 90 % pour capacité, 55 % pour relais, 70 % pour microcontrôleur et résistance.
+Le [flow Node-RED publié](../3-NodeRED/flows.json) reçoit la ligne série, décode le JSON, applique une décision puis transmet le résultat au dashboard. Les scores du modèle sont préservés. Des seuils de confiance spécifiques permettent de rejeter les prédictions incertaines : un seuil plus élevé pour `capacite` et plus faible pour `relais`. Les classes `noise` et `unknown` ne sont pas acceptées comme mots cibles. Le réglage effectivement présent dans le flow publié est 90 % pour capacité, 55 % pour relais, 70 % pour microcontrôleur et résistance.
 
 ![Flow Node-RED](figures/10_flow_nodered.png)
 
