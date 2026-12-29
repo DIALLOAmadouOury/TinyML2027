@@ -136,3 +136,67 @@ Le meilleur modèle en validation (87,5 %) n'atteint que 66,67 % sur le jeu ind�
 - [Supervision Node-RED](3-NodeRED/README.md)
 
 Le sketch Arduino et le flow définitifs sont sauvegardés dans le projet local ; leur version exacte reste à synchroniser avec ce dépôt.
+
+---
+
+## 7. Reproduire le projet
+
+La reproduction suit quatre opérations : constituer ou réutiliser le corpus dans Edge Impulse, entraîner et exporter le modèle, programmer l'Arduino, puis connecter le tableau de bord.
+
+### Prérequis
+
+- Arduino Nano 33 BLE Sense originale, microphone PDM intégré et câble USB.
+- Compte Edge Impulse Studio et carte connectée en acquisition distante.
+- Arduino IDE avec la plateforme Arduino Mbed OS Nano Boards (4.6.0).
+- Python pour servir l'extension locale, Node.js et Node-RED avec FlowFuse Dashboard 2.0.
+
+### Étape 1 — Récupérer le projet et préparer le corpus
+
+```bash
+git clone https://github.com/DIALLOAmadouOury/TinyML2027.git
+cd TinyML2027/TinyML_project/PARTIE_2_ClassificationAudio/1-EdgeImpulse
+python -m http.server 8080 --bind 127.0.0.1
+```
+
+Le [projet Edge Impulse d'origine](1-EdgeImpulse/link_to_edge_impulse.md) contient les acquisitions et les essais d'entraînement ; son accès dépend des autorisations Studio. Avec un nouveau projet, utiliser le panneau *Data acquisition* de Studio ou ajouter l'[extension d'acquisition guidée](1-EdgeImpulse/guide_acquisition.html) à l'adresse `http://localhost:8080/guide_acquisition.html`. Dans ce second cas, adapter l'identifiant de projet (actuellement 1201334) et les liens Studio dans le fichier HTML au nouveau projet, puis suivre le [protocole d'installation](1-EdgeImpulse/instructions.md). Ne pas publier de clé API.
+
+Connecter la carte, enregistrer les quatre mots `capacite`, `microcontroleur`, `relais`, `resistance`, ainsi que `noise` (silence/bruit ambiant) et `unknown` (autres mots). Échantillonner à 16 kHz, découper les enregistrements en clips complets de 1,5 s et vérifier les labels par écoute. Réserver les acquisitions entières à l'apprentissage ou au test avant découpage. Le corpus de référence comporte 80 clips d'apprentissage et 48 de test.
+
+### Étape 2 — Créer et entraîner l'impulsion
+
+Dans Edge Impulse Studio :
+
+1. Créer une impulsion avec une fenêtre de 1 500 ms et un pas d'entraînement de 1 500 ms.
+2. Ajouter le bloc MFCC et reprendre les paramètres du tableau de la section 2 (13 coefficients, trames de 20 ms, 32 filtres Mel).
+3. Ajouter le bloc de classification à six classes et reprendre l'architecture convolutive décrite en section 3.
+4. Générer les caractéristiques, entraîner le modèle, puis vérifier sa matrice de confusion en validation et dans *Model testing* sur les clips réservés.
+5. Pour retrouver exactement V3, réutiliser sa configuration sauvegardée dans Studio. Les captures documentent les essais mais ne suffisent pas à identifier avec certitude tous ses hyperparamètres.
+
+Dans *Deployment*, sélectionner **Arduino Library**, quantification **int8** et **EON Compiler**, puis générer et télécharger l'archive de la bibliothèque.
+
+### Étape 3 — Programmer l'Arduino
+
+Dans Arduino IDE, installer l'archive ZIP de bibliothèque exportée depuis Edge Impulse. Ouvrir le sketch d'inférence continue, sélectionner Arduino Nano 33 BLE Sense, compiler et téléverser.
+
+La configuration retenue est une fenêtre de 24 000 échantillons, trois subdivisions de 500 ms, un gain PDM de 127 et une liaison série USB à 115200 bauds. Le programme transmet un objet JSON par prédiction, avec la classe, la confiance, les latences et les six scores.
+
+Voir les [instructions Arduino](2-ArduinoMicrophone/README.md) et la [documentation technique](doc/documentation.md).
+
+### Étape 4 — Connecter le dashboard et vérifier les prédictions
+
+Dans un terminal Windows où Node.js est accessible :
+
+```bash
+npm install -g node-red@5.0.12
+node-red.cmd
+```
+
+Ouvrir `http://127.0.0.1:1880`, puis installer dans *Gérer la palette* les modules `node-red-node-serialport` (2.1.1) et `@flowfuse/node-red-dashboard` (1.41.0). Importer le flow final `flows.json`.
+
+Configurer la liaison série sur le port de l'Arduino (COM4 lors des essais), 115200 bauds, 8 bits, sans parité, 1 bit d'arrêt, découpage sur le saut de ligne `\n`. Fermer le moniteur série Arduino avant de déployer le flow.
+
+Ouvrir `http://127.0.0.1:1880/dashboard/audio`. Tester d'abord le bruit ambiant, puis prononcer les quatre mots séparément. Vérifier la classe prédite, les probabilités et le temps de calcul. Comparer les résultats avec le [test indépendant et les captures](doc/documentation.md), sans assimiler le score de confiance à une garantie de reconnaissance.
+
+[Configuration Node-RED détaillée](3-NodeRED/README.md)
+
+> **État des fichiers de reproduction :** l'extension et les documents sont disponibles dans ce dépôt. Le corpus et la configuration exacte V3 restent dans Edge Impulse ; le sketch final et le flow `flows.json` sont encore à synchroniser depuis le projet local. Leur disponibilité est nécessaire pour reproduire exactement la démonstration ; les étapes ci-dessus décrivent la méthode suivie.
