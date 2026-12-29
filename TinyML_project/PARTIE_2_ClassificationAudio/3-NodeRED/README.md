@@ -1,5 +1,9 @@
 # Supervision Node-RED
 
+Le tableau de bord permet de suivre les mots reconnus, les probabilités des classes et les temps de traitement du modèle en direct. L'inférence reste exécutée sur l'Arduino ; le PC reçoit et présente les décisions.
+
+![Dashboard pendant un essai](../doc/figures/11_dashboard.png)
+
 Le flow utilise les modules `node-red-node-serialport` (2.1.1) et `@flowfuse/node-red-dashboard` (1.41.0). La version de Node-RED utilisée lors des essais est 5.0.12 (Node.js 24.24.0 sous Windows).
 
 ## Installation et reproduction
@@ -12,9 +16,7 @@ Le flow utilise les modules `node-red-node-serialport` (2.1.1) et `@flowfuse/nod
 
 ![Flow de supervision](../doc/figures/10_flow_nodered.png)
 
-![Dashboard pendant un essai](../doc/figures/11_dashboard.png)
-
-Le modèle ne tourne pas sur le PC : son exécution est embarquée sur l'Arduino. Le tableau de bord sert à afficher les informations et à filtrer les décisions. L'export CSV contient les prédictions récentes, pas les enregistrements audio.
+Le tableau de bord sert également à filtrer les décisions. L'export CSV contient les prédictions récentes, pas les enregistrements audio.
 
 Pour démarrer Node-RED sous Windows avec fnm si nécessaire :
 

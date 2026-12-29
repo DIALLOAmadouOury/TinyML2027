@@ -4,7 +4,9 @@
 
 ## 1. Objectif
 
-L'objectif de ce TP est de mesurer l'accélération d'une carte Arduino pour trois gestes, de contrôler la qualité des acquisitions et de transformer les signaux en caractéristiques numériques utilisables pour la classification du TP02.
+La reconnaissance de mouvements commence par une question de mesure : quelles différences l'accéléromètre permet-il d'observer entre une carte immobile, un glissement et des tapotements ? Ce TP part des signaux acquis sur l'Arduino pour construire un jeu de données exploitable au TP02.
+
+La campagne aboutit à **255 fenêtres valides**. L'enjeu n'est toutefois pas uniquement d'obtenir des données en quantité suffisante, mais de comprendre ce qui distingue les gestes et ce qui peut rendre leur classification difficile.
 
 ## 2. Matériel et environnement
 
@@ -48,7 +50,7 @@ Cette boucle décrit la procédure pour une nouvelle campagne, pas une commande 
 
 Les CSV contiennent le numéro de séquence, le temps en microsecondes et les accélérations en g sur les trois axes. Deux essais de glissement de s02 ont été refusés ; le troisième a été retenu. L'un des refus correspond à une saisie du chiffre 0 au lieu de la lettre O. Les essais refusés ne contribuent pas aux caractéristiques.
 
-## 4. Qualité des acquisitions
+## 4. Les acquisitions sont-elles exploitables ?
 
 | Session | Immobilité | Glissement | Tapotements | Total des fenêtres valides |
 |---|---:|---:|---:|---:|
@@ -63,7 +65,7 @@ Le rapport qualité indique 15 enregistrements matériels retenus, de 2 386 à 2
 
 L'écart entre la cadence représentative de 117,7 Hz et la cadence nominale de 119 Hz est d'environ 1,09 %.
 
-## 5. Observation des signaux
+## 5. Ce que montrent les signaux mesurés
 
 ![Signaux mesurés sur les trois axes, session s01](figures/01_signaux.png)
 
@@ -101,7 +103,7 @@ Le signal x est centré en soustrayant sa moyenne. La RMS est la racine carrée 
 
 Dans la bande étudiée, les pics de cette fenêtre sont à 9,65 Hz pour l'immobilité, 0,92 Hz pour le glissement et 9,19 Hz pour les tapotements. Le pic d'immobilité est de très faible amplitude et ne suffit pas à établir un mouvement réel. Celui des tapotements représente une composante vibratoire, pas nécessairement leur rythme de répétition.
 
-## 7. Analyse des caractéristiques
+## 7. Quelles caractéristiques distinguent les gestes ?
 
 Médianes des 85 fenêtres valides de chaque geste :
 
@@ -125,7 +127,7 @@ Les diagrammes montrent une dispersion importante des tapotements et quelques va
 
 *Figure 5 — Représentation de 255 fenêtres dans un espace à deux caractéristiques.*
 
-Le glissement se concentre principalement vers les basses fréquences avec une RMS élevée, alors que l'immobilité se situe surtout en bas du graphique. Les tapotements présentent des fréquences généralement élevées et une RMS plus variable. Certains points se chevauchent : la séparation n'est donc pas parfaite avec ces deux caractéristiques seules. Il faudra évaluer l'apport des quatre caractéristiques au TP02.
+Le glissement se concentre principalement vers les basses fréquences avec une RMS élevée, alors que l'immobilité se situe surtout en bas du graphique. Les tapotements présentent des fréquences généralement élevées et une RMS plus variable. Certains points se chevauchent : la séparation n'est donc pas parfaite avec ces deux caractéristiques seules. Le TP02 évaluera si la combinaison des quatre caractéristiques améliore cette séparation.
 
 ## 8. Questions de compréhension
 
@@ -141,7 +143,7 @@ L'essai spécifique avec un moniteur série occupant le port et les tests ciblé
 
 La campagne a produit 255 fenêtres valides et équilibrées, soit 85 par geste. Les mesures réelles permettent de distinguer globalement les trois comportements et constituent une base pour la classification. Le TP02 devra conserver s05 comme session de test indépendante (51 fenêtres), les quatre autres sessions représentant 204 fenêtres d'apprentissage et de validation. Les fenêtres voisines se recouvrent : une séparation aléatoire de fenêtres d'un même enregistrement risquerait de fausser l'évaluation.
 
-Livrables locaux à synchroniser avec ce rapport :
+Livrables associés au rapport :
 
 - [Table des caractéristiques](features.csv)
 - [Rapport qualité](quality_report.md)
