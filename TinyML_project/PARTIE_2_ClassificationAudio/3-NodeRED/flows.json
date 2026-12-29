@@ -1,0 +1,225 @@
+[
+    {
+        "id": "3d8cab21f1f922da",
+        "type": "tab",
+        "label": "Flux 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "dab6b5de97b78f01",
+        "type": "serial-port",
+        "name": "Arduino TinyML Audio",
+        "serialport": "COM4",
+        "serialbaud": "115200",
+        "databits": 8,
+        "parity": "none",
+        "stopbits": 1,
+        "waitfor": "",
+        "dtr": "none",
+        "rts": "none",
+        "cts": "none",
+        "dsr": "none",
+        "newline": "\\n",
+        "bin": "false",
+        "out": "char",
+        "addchar": "",
+        "responsetimeout": 10000
+    },
+    {
+        "id": "55ae37eea46638d9",
+        "type": "ui-base",
+        "name": "TinyML",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false,
+        "allowDebugView": true
+    },
+    {
+        "id": "c59e54e839b2dceb",
+        "type": "ui-theme",
+        "name": "Default Theme",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#286ca5",
+            "bgPage": "#f1f4f8",
+            "groupBg": "#f1f4f8",
+            "groupOutline": "#f1f4f8"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "8px",
+            "groupGap": "8px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "4px"
+        }
+    },
+    {
+        "id": "a45ba9f445c86882",
+        "type": "ui-page",
+        "name": "Supervision Audio",
+        "ui": "55ae37eea46638d9",
+        "path": "/audio",
+        "icon": "microphone",
+        "layout": "grid",
+        "theme": "c59e54e839b2dceb",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "12"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "tabs": [],
+        "untabbedGroups": "tabs",
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "a126ce894002c784",
+        "type": "ui-group",
+        "name": "Supervision",
+        "page": "a45ba9f445c86882",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": false,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "6b3a218bd57babdb",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-serialport": "2.1.1",
+            "@flowfuse/node-red-dashboard": "1.41.0"
+        }
+    },
+    {
+        "id": "689f2e5dbacdc900",
+        "type": "debug",
+        "z": "3d8cab21f1f922da",
+        "name": "debug 1",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "38889ea8ea0b649d",
+        "type": "serial in",
+        "z": "3d8cab21f1f922da",
+        "name": "",
+        "serial": "dab6b5de97b78f01",
+        "x": 140,
+        "y": 40,
+        "wires": [
+            [
+                "82eac82dbf0ccfcd"
+            ]
+        ]
+    },
+    {
+        "id": "82eac82dbf0ccfcd",
+        "type": "json",
+        "z": "3d8cab21f1f922da",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 230,
+        "y": 160,
+        "wires": [
+            [
+                "1c7256dfd78fa547"
+            ]
+        ]
+    },
+    {
+        "id": "1c7256dfd78fa547",
+        "type": "function",
+        "z": "3d8cab21f1f922da",
+        "name": "Decision audio",
+        "func": "const data = msg.payload;\n\nconst classe = data.classe;\nconst confiance = Number(data.confiance);\n\nconst seuils = {\n    capacite: 0.90,\n    microcontroleur: 0.70,\n    relais: 0.55,\n    resistance: 0.70\n};\n\nconst seuil = seuils[classe] ?? 0.70;\n\nlet statut = \"Prédiction incertaine\";\nlet mot_detecte = null;\n\nif (classe === \"noise\") {\n    statut = \"Bruit ambiant\";\n}\nelse if (classe === \"unknown\") {\n    statut = \"Mot inconnu\";\n}\nelse if (\n    Object.keys(seuils).includes(classe) &&\n    confiance >= seuil\n) {\n    statut = \"Mot accepté\";\n    mot_detecte = classe;\n}\n\nmsg.payload = {\n    ...data,\n    statut: statut,\n    mot_detecte: mot_detecte,\n    confiance_pct: Math.round(confiance * 1000) / 10,\n    seuil: seuil,\n    traitement_ms: data.dsp_ms + data.inference_ms,\n    recu_ms: Date.now()\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 160,
+        "wires": [
+            [
+                "689f2e5dbacdc900",
+                "cf353153ca81fd05"
+            ]
+        ]
+    },
+    {
+        "id": "cf353153ca81fd05",
+        "type": "ui-template",
+        "z": "3d8cab21f1f922da",
+        "group": "a126ce894002c784",
+        "page": "",
+        "ui": "",
+        "name": "Supervision TinyML",
+        "order": 1,
+        "width": "0",
+        "height": "0",
+        "head": "",
+        "format": "<template>\n  <div class=\"tml-supervisor\">\n    <header class=\"tml-head\">\n      <div>\n        <h1>Supervision de la reconnaissance audio</h1>\n        <p>Arduino Nano 33 BLE Sense <span>·</span> Modèle int8 <span>·</span> 16 kHz</p>\n      </div>\n      <div class=\"tml-head-right\">\n        <span class=\"tml-connection\" :class=\"{live: isLive}\"><i></i>{{ isLive ? 'Réception active' : (last ? 'Réception interrompue' : 'En attente des données') }}</span>\n        <small>Dernière réception : {{ last ? time(last.at) : '—' }}</small>\n      </div>\n    </header>\n\n    <div v-if=\"last && !isLive\" class=\"tml-notice\" role=\"status\">Aucune donnée récente. Les valeurs affichées correspondent à la dernière prédiction reçue.</div>\n\n    <section class=\"tml-main\">\n      <article class=\"tml-card tml-decision\">\n        <div class=\"tml-card-head\"><h2>Reconnaissance</h2><span class=\"tml-muted\">Seuil courant : {{ threshold }} %</span></div>\n        <div class=\"tml-decision-body\">\n          <div class=\"tml-result\">\n            <div class=\"tml-kicker\">{{ heldDetection ? 'Mot reconnu' : 'État du système' }}</div>\n            <div class=\"tml-class\" :class=\"{'tml-recognized': heldDetection}\">{{ heldDetection ? nameOf(lastAccepted.classe) : (isLive ? 'En écoute' : (last ? 'Réception interrompue' : 'En attente')) }}</div>\n            <div class=\"tml-detection-meta\">{{ heldDetection ? 'Confiance : ' + lastAccepted.confidence.toFixed(1) + ' % · ' + time(lastAccepted.at) : (isLive ? 'Microphone actif — parlez naturellement' : 'En attente des données Arduino') }}</div>\n            <div class=\"tml-accepted\">Dernier mot accepté : <strong>{{ lastAccepted ? nameOf(lastAccepted.classe) : '—' }}</strong><span v-if=\"lastAccepted\"> · {{ time(lastAccepted.at) }}</span></div>\n            <div class=\"tml-accepted\">Classe en direct : <strong>{{ last ? nameOf(last.classe) : '—' }}</strong></div>\n            <div class=\"tml-state\" :class=\"decisionColor\"><i></i>{{ decisionLabel }}</div>\n          </div>\n          <div class=\"tml-meter\">\n            <div class=\"tml-ring\" :style=\"{'--fill': confidence + '%', '--ring-color': ringColor}\">\n              <div><strong>{{ last ? confidence.toFixed(1) : '—' }}</strong><span v-if=\"last\">%</span></div>\n            </div>\n            <span>Confiance en direct</span>\n          </div>\n        </div>\n        <div class=\"tml-summary\">\n          <div><small>Fenêtres reçues</small><strong>{{ count }}</strong></div>\n          <div><small>Fenêtres acceptées</small><strong>{{ acceptedCount }}</strong></div>\n          <div><small>Taux d'acceptation</small><strong>{{ count ? Math.round(100 * acceptedCount / count) + ' %' : '—' }}</strong></div>\n        </div>\n      </article>\n      <article class=\"tml-card\">\n        <div class=\"tml-card-head\"><h2>Probabilités de classification</h2><span class=\"tml-muted\">6 classes</span></div>\n        <div class=\"tml-probs\">\n          <div v-for=\"c in classes\" :key=\"c.key\" class=\"tml-score\">\n            <div class=\"tml-score-label\"><span :class=\"{winner: last && last.classe === c.key}\">{{ c.label }}</span><strong>{{ score(c.key) === null ? '—' : score(c.key).toFixed(1) + ' %' }}</strong></div>\n            <div class=\"tml-track\"><div :style=\"{width: (score(c.key) || 0) + '%', background: last && last.classe === c.key ? '#287a58' : '#507fae'}\"></div></div>\n          </div>\n        </div>\n      </article>\n    </section>\n\n    <section class=\"tml-lower\">\n      <article class=\"tml-card\">\n        <div class=\"tml-card-head\">\n          <h2>Évolution de la confiance</h2>\n          <span class=\"tml-muted\">{{ history.length }} / 120 fenêtres</span>\n        </div>\n        <div class=\"tml-chart-wrap\">\n          <svg class=\"tml-chart\" viewBox=\"0 0 640 164\" role=\"img\" aria-label=\"Historique du score de confiance\">\n            <g v-for=\"tick in [0,25,50,75,100]\" :key=\"tick\">\n              <line x1=\"42\" x2=\"626\" :y1=\"chartY(tick)\" :y2=\"chartY(tick)\" stroke=\"#e2e8ef\" stroke-width=\"1\"/>\n              <text x=\"33\" :y=\"chartY(tick)+4\" text-anchor=\"end\" fill=\"#6a7788\" font-size=\"10\">{{ tick }}%</text>\n            </g>\n            <polyline v-if=\"history.length > 1\" :points=\"thresholdPoints\" fill=\"none\" stroke=\"#aa7624\" stroke-dasharray=\"5 5\" stroke-width=\"1.5\"/>\n            <polyline v-if=\"history.length > 1\" :points=\"chartPoints\" fill=\"none\" stroke=\"#286ca5\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n            <circle v-if=\"history.length\" :cx=\"chartX(history.length - 1)\" :cy=\"chartY(history[history.length - 1].confidence)\" r=\"3.5\" fill=\"#286ca5\"/>\n            <text x=\"42\" y=\"158\" fill=\"#6a7788\" font-size=\"10\">{{ history.length ? time(history[0].at) : '—' }}</text>\n            <text x=\"626\" y=\"158\" text-anchor=\"end\" fill=\"#6a7788\" font-size=\"10\">{{ history.length ? time(history[history.length-1].at) : '—' }}</text>\n            <text v-if=\"!history.length\" x=\"334\" y=\"84\" text-anchor=\"middle\" fill=\"#778494\" font-size=\"12\">En attente des prédictions</text>\n          </svg>\n        </div>\n        <div class=\"tml-legend\"><span><i></i>Confiance de la classe prédite</span><span class=\"threshold\"><i></i>Seuil par fenêtre</span></div>\n      </article>\n      <article class=\"tml-card tml-performance\">\n        <div class=\"tml-card-head\"><h2>Temps de calcul embarqué</h2><span class=\"tml-muted\">ms</span></div>\n        <div class=\"tml-perf-values\">\n          <div><small>MFCC</small><strong>{{ millis(last && last.dsp) }} <em>ms</em></strong></div>\n          <div><small>Inférence</small><strong>{{ millis(last && last.inference) }} <em>ms</em></strong></div>\n          <div class=\"tml-total\"><small>Total</small><strong>{{ total === null ? '—' : millis(total) }} <em>ms</em></strong></div>\n        </div>\n        <div class=\"tml-timing-bar\" aria-label=\"Répartition des temps de calcul\">\n          <span :style=\"{width: total > 0 ? (last.dsp / total * 100) + '%' : '0%'}\"></span>\n          <span :style=\"{width: total > 0 ? (last.inference / total * 100) + '%' : '0%'}\"></span>\n        </div>\n        <div class=\"tml-legend\"><span><i></i>Extraction MFCC</span><span class=\"inference\"><i></i>Réseau neuronal</span></div>\n        <div class=\"tml-perf-foot\"><span>Cadence moyenne de réception</span><strong>{{ rate === null ? '—' : rate.toFixed(1) + ' préd./s' }}</strong></div>\n      </article>\n    </section>\n\n    <section class=\"tml-card tml-log\">\n      <div class=\"tml-card-head\"><h2>Dernières détections acceptées</h2><div class=\"tml-actions\"><button type=\"button\" @click=\"downloadCSV\" :disabled=\"!history.length\">Exporter CSV</button><button type=\"button\" @click=\"resetSession\">Réinitialiser</button></div></div>\n      <div v-if=\"events.length\" class=\"tml-event-list\">\n        <div v-for=\"e in events\" :key=\"e.key\" class=\"tml-event\"><span>{{ time(e.at) }}</span><strong>{{ nameOf(e.classe) }}</strong><span>{{ e.confidence.toFixed(1) }} %</span></div>\n      </div>\n      <p v-else class=\"tml-empty\">Aucune détection acceptée dans cette session.</p>\n      <p class=\"tml-log-note\">Historique local au navigateur · Une entrée par transition vers une classe acceptée.</p>\n    </section>\n  </div>\n</template>\n\n<script>\nexport default {\n  data() {\n    return {\n      classes: [\n        {key:'capacite',label:'Capacité'}, {key:'microcontroleur',label:'Microcontrôleur'},\n        {key:'noise',label:'Bruit ambiant'}, {key:'relais',label:'Relais'},\n        {key:'resistance',label:'Résistance'}, {key:'unknown',label:'Inconnu'}\n      ],\n      last: null, lastAccepted: null, history: [], events: [], count: 0, acceptedCount: 0,\n      previousAccepted: null, lastKey: '', now: Date.now(), timer: null\n    }\n  },\n  computed: {\n    isLive() { return !!this.last && this.now - this.last.at < 2500 },\n    heldDetection() { return this.isLive && !!this.lastAccepted && this.now - this.lastAccepted.at < 4000 },\n    confidence() { return this.last ? this.last.confidence : 0 },\n    threshold() { return this.last && this.last.threshold !== null ? this.last.threshold : 70 },\n    decisionLabel() {\n      if (!this.last) return 'En attente';\n      if (!this.isLive) return 'Données non actualisées';\n      if (this.last.accepted) return 'Mot accepté';\n      if (this.last.classe === 'noise') return 'Bruit ambiant';\n      if (this.last.classe === 'unknown') return 'Mot inconnu';\n      return 'Prédiction incertaine';\n    },\n    decisionColor() {\n      if (!this.last || !this.isLive) return 'neutral';\n      if (this.last.accepted) return 'accepted';\n      if (this.last.classe === 'noise') return 'neutral';\n      return 'uncertain';\n    },\n    ringColor() { return !this.last ? '#acb9c7' : (this.last.accepted ? '#287a58' : '#326d9f') },\n    total() {\n      return this.last && this.last.dsp !== null && this.last.inference !== null\n        ? this.last.dsp + this.last.inference : null;\n    },\n    chartPoints() { return this.history.map((p,i) => this.chartX(i)+','+this.chartY(p.confidence)).join(' ') },\n    thresholdPoints() { return this.history.map((p,i) => this.chartX(i)+','+this.chartY(p.threshold === null ? 70 : p.threshold)).join(' ') },\n    rate() {\n      const n = this.history.length;\n      if (n < 2) return null;\n      const elapsed = this.history[n-1].at - this.history[0].at;\n      return elapsed > 0 ? (n-1)*1000/elapsed : null;\n    }\n  },\n  watch: {\n    msg: {\n      immediate: true,\n      handler(message) { this.ingest(message && message.payload) }\n    }\n  },\n  mounted() { this.timer = setInterval(() => { this.now = Date.now() }, 500) },\n  beforeUnmount() { if (this.timer !== null) clearInterval(this.timer) },\n  methods: {\n    numeric(v) { return v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v) },\n    ingest(p) {\n      if (!p || typeof p !== 'object' || !this.classes.some(c => c.key === p.classe)) return;\n      const confidence = this.numeric(p.confiance);\n      if (confidence === null) return;\n      const key = String(p.id) + ':' + String(p.temps_ms) + ':' + String(p.recu_ms);\n      if (key === this.lastKey) return;\n      const at = this.numeric(p.recu_ms) || Date.now();\n      if (this.last && at - this.last.at > 2500) this.previousAccepted = null;\n      const t = this.numeric(p.seuil);\n      const scores = {};\n      for (const c of this.classes) {\n        const val = this.numeric(p.scores && p.scores[c.key]);\n        scores[c.key] = val === null ? null : Math.max(0, Math.min(1,val))*100;\n      }\n      const accepted = this.classes.some(c => c.key === p.mot_detecte && !['noise','unknown'].includes(c.key)) ? p.mot_detecte : null;\n      const sample = {key, id:p.id, at, classe:p.classe, accepted,\n        confidence:Math.max(0,Math.min(1,confidence))*100,\n        threshold:t === null ? null : Math.max(0,Math.min(1,t))*100,\n        dsp:this.numeric(p.dsp_ms), inference:this.numeric(p.inference_ms), scores};\n      this.last = sample; this.lastKey = key; this.now = Date.now();\n      // A cached message older than 2.5 seconds may be displayed but should not enter session statistics.\n      if (this.now - at >= 2500) return;\n      this.count++;\n      if (accepted) { this.acceptedCount++; this.lastAccepted = sample; }\n      this.history.push(sample);\n      if (this.history.length > 120) this.history.shift();\n      if (accepted && accepted !== this.previousAccepted) {\n        this.events.unshift(sample);\n        if (this.events.length > 3) this.events.pop();\n      }\n      this.previousAccepted = accepted;\n    },\n    nameOf(key) { const c = this.classes.find(c => c.key === key); return c ? c.label : '—' },\n    score(key) { return this.last ? this.last.scores[key] : null },\n    millis(v) { return v === null || v === undefined ? '—' : Number(v).toFixed(0) },\n    time(t) { return new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) },\n    chartY(v) { return 138 - Math.max(0,Math.min(100,v))*1.22 },\n    chartX(i) {\n      const n = this.history.length;\n      if (n < 2) return 626;\n      const dt = this.history[n-1].at - this.history[0].at;\n      return 42 + (dt > 0 ? (this.history[i].at-this.history[0].at)/dt : i/(n-1))*584;\n    },\n    resetSession() { this.history = []; this.events = []; this.count = 0; this.acceptedCount = 0; this.previousAccepted = null; this.lastAccepted = null },\n    downloadCSV() {\n      if (!this.history.length) return;\n      const head = ['date_iso','id','classe','confiance_pct','seuil_pct','mot_accepte','dsp_ms','inference_ms',...this.classes.map(c=>c.key+'_pct')];\n      const rows = this.history.map(p=>[new Date(p.at).toISOString(),p.id,p.classe,p.confidence.toFixed(2),p.threshold??'',p.accepted||'',p.dsp??'',p.inference??'',...this.classes.map(c=>p.scores[c.key]===null?'':p.scores[c.key].toFixed(2))]);\n      const encode = v => '\"' + String(v??'').replace(/\"/g,'\"\"') + '\"';\n      const csv = '\\uFEFF'+[head,...rows].map(r=>r.map(encode).join(';')).join('\\r\\n');\n      const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));\n      const a = document.createElement('a'); a.href=url; a.download='tinyml-predictions.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);\n    }\n  }\n}\n</script>\n\n<style>\n.tml-supervisor { color:#223247; font:14px/1.35 \"Segoe UI\",Arial,sans-serif; width:100%; min-width:0; max-width:1440px; margin:0 auto; padding:2px; box-sizing:border-box; }\n.tml-supervisor * { box-sizing:border-box; }\n.tml-supervisor .tml-head { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:8px 4px 14px; }\n.tml-supervisor h1 { font-size:clamp(19px,2.1vw,26px); line-height:1.15; font-weight:650; letter-spacing:-.4px; margin:0 0 5px; }\n.tml-supervisor .tml-head p { color:#647386; font-size:12px; margin:0; }\n.tml-supervisor .tml-head p span { padding:0 4px; color:#98a3b1; }\n.tml-supervisor .tml-head-right { display:flex; align-items:flex-end; flex-direction:column; gap:5px; white-space:nowrap; }\n.tml-supervisor .tml-head-right small { color:#657386; font-size:11px; }\n.tml-supervisor .tml-connection,.tml-supervisor .tml-state { display:inline-flex; align-items:center; gap:7px; color:#54677a; font-weight:600; }\n.tml-supervisor .tml-connection i,.tml-supervisor .tml-state i { width:8px; height:8px; border-radius:50%; background:#93a1ad; flex:none; }\n.tml-supervisor .tml-connection.live { color:#24704c; }\n.tml-supervisor .tml-connection.live i,.tml-supervisor .tml-state.accepted i { background:#2b8a5d; }\n.tml-supervisor .tml-main,.tml-supervisor .tml-lower { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:12px; margin-bottom:12px; }\n.tml-supervisor .tml-card { background:#fff; border:1px solid #dce3eb; border-radius:7px; padding:13px 15px; min-width:0; }\n.tml-supervisor .tml-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }\n.tml-supervisor h2 { font-size:15px; line-height:1.25; font-weight:650; color:#253449; margin:0; }\n.tml-supervisor .tml-muted { color:#798697; font-size:11px; white-space:nowrap; }\n.tml-supervisor .tml-decision-body { display:grid; grid-template-columns:minmax(0,1fr) 146px; align-items:center; min-height:157px; gap:8px; padding:0 2px 9px; }\n.tml-supervisor .tml-kicker { color:#637286; font-size:12px; margin-bottom:6px; }\n.tml-supervisor .tml-class { font-size:clamp(21px,2.65vw,33px); font-weight:650; line-height:1.12; color:#203650; overflow-wrap:anywhere; letter-spacing:-.5px; }\n.tml-supervisor .tml-class.tml-recognized { color:#287a58; }\n.tml-supervisor .tml-state { margin:5px 0 0; font-size:12px; }\n.tml-supervisor .tml-detection-meta { color:#627286; font-size:11px; margin:4px 0 13px; }\n.tml-supervisor .tml-state.accepted { color:#24704c; }\n.tml-supervisor .tml-state.uncertain { color:#976a21; }\n.tml-supervisor .tml-state.uncertain i { background:#ca922c; }\n.tml-supervisor .tml-accepted { color:#66768a; font-size:12px; }\n.tml-supervisor .tml-accepted strong { color:#2c405b; }\n.tml-supervisor .tml-meter { display:flex; align-items:center; flex-direction:column; gap:5px; color:#68788b; font-size:11px; }\n.tml-supervisor .tml-ring { width:125px; height:125px; border-radius:50%; background:conic-gradient(var(--ring-color) 0 var(--fill), #e6ecf2 var(--fill) 100%); padding:9px; }\n.tml-supervisor .tml-ring>div { border-radius:50%; width:100%; height:100%; background:#fff; display:flex; justify-content:center; align-items:baseline; gap:2px; padding-top:35px; color:#263950; }\n.tml-supervisor .tml-ring strong { font-size:29px; font-weight:650; line-height:1; letter-spacing:-1px; }\n.tml-supervisor .tml-ring span { font-size:13px; font-weight:600; }\n.tml-supervisor .tml-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding-top:10px; border-top:1px solid #e6ebf0; gap:10px; }\n.tml-supervisor .tml-summary>div { display:flex; flex-direction:column; gap:2px; }\n.tml-supervisor .tml-summary small,.tml-supervisor .tml-perf-values small { color:#647489; font-size:11px; }\n.tml-supervisor .tml-summary strong { font-size:21px; font-weight:650; font-variant-numeric:tabular-nums; }\n.tml-supervisor .tml-probs { display:grid; gap:8px; }\n.tml-supervisor .tml-score-label { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; margin-bottom:4px; }\n.tml-supervisor .tml-score-label .winner { color:#287a58; font-weight:650; }\n.tml-supervisor .tml-score-label strong { font-variant-numeric:tabular-nums; font-size:12px; font-weight:600; }\n.tml-supervisor .tml-track { height:7px; background:#e9edf2; border-radius:4px; overflow:hidden; }\n.tml-supervisor .tml-track>div { height:100%; border-radius:4px; transition:width .20s linear; }\n.tml-supervisor .tml-chart-wrap { width:100%; }\n.tml-supervisor .tml-chart { width:100%; height:145px; display:block; overflow:visible; }\n.tml-supervisor .tml-legend { display:flex; flex-wrap:wrap; gap:12px; color:#68788b; font-size:10px; }\n.tml-supervisor .tml-legend>span { display:flex; align-items:center; gap:5px; }\n.tml-supervisor .tml-legend i { width:15px; height:3px; display:inline-block; background:#286ca5; }\n.tml-supervisor .tml-legend .threshold i { background:none; border-top:2px dashed #aa7624; }\n.tml-supervisor .tml-perf-values { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:20px 0 18px; }\n.tml-supervisor .tml-perf-values>div { display:flex; flex-direction:column; gap:4px; }\n.tml-supervisor .tml-perf-values strong { font-size:26px; font-weight:650; font-variant-numeric:tabular-nums; letter-spacing:-.5px; white-space:nowrap; }\n.tml-supervisor .tml-perf-values em { font-style:normal; font-size:11px; font-weight:400; letter-spacing:0; color:#718095; }\n.tml-supervisor .tml-total strong { color:#286ca5; }\n.tml-supervisor .tml-timing-bar { display:flex; height:12px; border-radius:4px; overflow:hidden; background:#e8edf2; margin-bottom:10px; }\n.tml-supervisor .tml-timing-bar span:first-child { background:#286ca5; }\n.tml-supervisor .tml-timing-bar span:last-child,.tml-supervisor .tml-legend .inference i { background:#70a49a; }\n.tml-supervisor .tml-perf-foot { display:flex; align-items:center; flex-wrap:wrap; gap:6px; justify-content:space-between; border-top:1px solid #e6ebf0; margin-top:17px; padding-top:11px; color:#657386; font-size:11px; }\n.tml-supervisor .tml-perf-foot strong { color:#2c405b; font-weight:600; }\n.tml-supervisor .tml-log .tml-card-head { margin-bottom:8px; }\n.tml-supervisor .tml-actions { display:flex; gap:6px; flex-wrap:wrap; }\n.tml-supervisor .tml-actions button { background:#f7f9fb; border:1px solid #d5dee8; border-radius:4px; color:#344a65; font-family:inherit; font-size:11px; line-height:1.2; padding:6px 9px; cursor:pointer; }\n.tml-supervisor .tml-actions button:hover:not(:disabled) { background:#e8eef5; }\n.tml-supervisor .tml-actions button:focus-visible { outline:2px solid #286ca5; }\n.tml-supervisor .tml-actions button:disabled { opacity:.45; cursor:not-allowed; }\n.tml-supervisor .tml-event-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }\n.tml-supervisor .tml-event { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:7px; padding:7px 8px; border:1px solid #e2e9ef; border-radius:4px; font-size:11px; }\n.tml-supervisor .tml-event span { color:#657386; }\n.tml-supervisor .tml-event strong { color:#286849; font-weight:600; overflow-wrap:anywhere; }\n.tml-supervisor .tml-empty { color:#657386; font-size:12px; margin:7px 0; }\n.tml-supervisor .tml-log-note { color:#788598; font-size:10px; margin:8px 0 0; }\n.tml-supervisor .tml-notice { background:#fff7e7; color:#8b6326; border:1px solid #edd7ad; border-radius:5px; padding:8px 12px; margin-bottom:10px; font-size:12px; }\n@media(max-width:850px) {\n  .tml-supervisor .tml-main,.tml-supervisor .tml-lower { grid-template-columns:1fr; }\n  .tml-supervisor .tml-event-list { grid-template-columns:1fr; }\n}\n@media(max-width:520px) {\n  .tml-supervisor .tml-head { flex-direction:column; align-items:flex-start; gap:8px; }\n  .tml-supervisor .tml-head-right { align-items:flex-start; }\n  .tml-supervisor .tml-decision-body { grid-template-columns:minmax(0,1fr) 108px; }\n  .tml-supervisor .tml-ring { width:100px;height:100px;padding:7px; }\n  .tml-supervisor .tml-ring>div { padding-top:27px; }\n  .tml-supervisor .tml-ring strong { font-size:24px; }\n  .tml-supervisor .tml-card { padding:11px; }\n  .tml-supervisor .tml-card-head { flex-wrap:wrap; }\n  .tml-supervisor .tml-perf-values strong { font-size:21px; }\n}\n</style>",
+        "noerr": 0,
+        "storeOutMessages": false,
+        "passthru": false,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 680,
+        "y": 160,
+        "wires": [
+            []
+        ]
+    }
+]
