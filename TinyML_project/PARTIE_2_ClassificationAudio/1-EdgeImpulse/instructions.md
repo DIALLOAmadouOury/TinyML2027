@@ -42,4 +42,59 @@ Quatre classes cibles : `resistance`, `relais`, `capacite`, `microcontroleur` ; 
 
 Projet Edge Impulse : https://studio.edgeimpulse.com/studio/1201334 (accès privé pendant la réalisation).
 
-Les paramètres MFCC, la fenêtre et l'évaluation seront documentés après l'acquisition et les essais.
+La suite présente la configuration et les résultats relevés après les acquisitions et les essais.
+
+
+## Dataset retenu
+
+La capture Studio présente 3 min 12 s de données : 80 fenêtres d'apprentissage (2 min) et 48 de test (1 min 12 s). La durée des fenêtres est fixée à 1,5 s. Les six classes sont conservées. Le jeu de test indépendant est évalué séparément de la validation interne.
+
+![Dataset Edge Impulse](../doc/figures/01_dataset.png)
+
+## Création de l'impulsion
+
+Dans *Create impulse*, sélectionner Audio (mono), une fréquence de 16 kHz, une fenêtre et un décalage d'entraînement de 1 500 ms, le traitement MFCC puis le bloc de classification à six classes. Le zero-padding est activé dans la capture.
+
+![Configuration de l'impulsion](../doc/figures/02_impulse.png)
+
+### Paramètres MFCC
+
+| Paramètre | Valeur relevée |
+|---|---:|
+| Coefficients | 13 |
+| Longueur de trame | 0,02 s |
+| Pas de trame | 0,02 s |
+| Filtres Mel | 32 |
+| FFT | 512 |
+| Fenêtre de normalisation | 101 |
+| Fréquence basse | 0 Hz |
+| Fréquence haute | Par défaut, non renseignée dans la capture |
+| Coefficient de préemphase | 0,98 |
+
+La sortie du bloc comporte 975 caractéristiques (75 trames × 13 coefficients). Générer les caractéristiques pour afficher l'explorateur de données.
+
+![Paramètres MFCC](../doc/figures/03_mfcc.png)
+
+## Essais d'entraînement : V1, V2, V3
+
+L'expérimentation a porté sur le nombre d'époques, le taux d'apprentissage, la taille du lot et l'augmentation audio. Les réglages initiaux relevés pendant les essais étaient 100 cycles, un taux de 0,005 et un lot de 32. Une autre configuration documentée utilise 50 cycles, un taux de 0,001, un lot de 8, 20 % de validation, CPU et profil int8. L'architecture observée comportait deux blocs de convolution 1D (8 puis 16 filtres de noyau 3), dropout 0,25, aplatissement et sortie à six classes. Ces réglages documentent les essais, sans permettre de certifier la combinaison exacte conservée pour chaque version.
+
+![Réglages d'entraînement relevés](../doc/figures/16_reglages_entrainement.png)
+
+L'augmentation audio a également été testée : ajout de bruit, masquage de bandes temporelles et fréquentielles. Une capture prise entre les essais V2 et V3 indique le niveau Low pour les trois options et aucun warping temporel.
+
+![Essai d'augmentation audio](../doc/figures/17_augmentation_audio.png)
+
+| Version int8 | Exactitude validation | Perte | ROC-AUC | F1 pondéré |
+|---|---:|---:|---:|---:|
+| V1 | 50,0 % | 0,85 | 0,95 | 0,43 |
+| V2 | 75,0 % | 0,67 | 0,97 | 0,70 |
+| V3 | 87,5 % | 0,38 | 1,00 | 0,85 |
+
+V3 est retenue pour le déploiement. Les hyperparamètres exacts sauvegardés pour cette version doivent être vérifiés dans le projet Studio : les captures disponibles ne permettent pas d'attribuer avec certitude chaque réglage à une version. Les résultats ne prouvent pas à eux seuls l'effet isolé d'un hyperparamètre.
+
+Tester V3 sur le jeu indépendant via *Model testing*. L'exactitude observée est de 66,67 %. Voir la [documentation technique](../doc/documentation.md) pour les matrices et l'analyse.
+
+## Export
+
+Dans *Deployment*, sélectionner Arduino Library, modèle quantifié int8 et compilateur EON. Télécharger l'archive de bibliothèque générée (version utilisée : 1.0.1) puis l'installer dans l'environnement Arduino du projet.
