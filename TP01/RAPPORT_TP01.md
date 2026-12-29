@@ -93,7 +93,7 @@ En prenant une cadence représentative de 117,7 Hz :
 
 Pour chaque fenêtre, la cadence est estimée à partir des horodatages : fs = (N − 1) / (t_fin − t_début), avec les temps en secondes. Pour un enregistrement de 2 387 mesures, le nombre de fenêtres complètes est 1 + floor((2387 − 256) / 128) = 17.
 
-Le signal x est centré en soustrayant sa moyenne. La RMS est la racine carrée de la moyenne des carrés du signal centré ; le facteur de crête est le rapport entre sa valeur absolue maximale et sa RMS. Après pondération de Hann et FFT, on recherche la fréquence dominante entre 0,5 et 10 Hz. L'intégration de la densité spectrale de puissance sur cette bande fournit la puissance de bande.
+Le signal x est centré en soustrayant sa moyenne. La RMS est la racine carrée de la moyenne des carrés du signal centré ; le facteur de crête est le rapport entre sa valeur absolue maximale et sa RMS. La pondération de Hann suivie de la FFT permet de déterminer la fréquence dominante entre 0,5 et 10 Hz. L'intégration de la densité spectrale de puissance sur cette bande fournit la puissance de bande.
 
 ![Spectres d'amplitude de la troisième fenêtre de s01](figures/03_fft.png)
 
