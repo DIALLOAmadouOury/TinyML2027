@@ -1,7 +1,5 @@
 # TP01 — Du capteur au jeu de données
 
-**Amadou Oury Diallo — 1er et 2 décembre 2026**
-
 ## 1. Objectif
 
 La reconnaissance de mouvements commence par une question de mesure : quelles différences l'accéléromètre permet-il d'observer entre une carte immobile, un glissement et des tapotements ? Ce TP part des signaux acquis sur l'Arduino pour construire un jeu de données exploitable au TP02.
