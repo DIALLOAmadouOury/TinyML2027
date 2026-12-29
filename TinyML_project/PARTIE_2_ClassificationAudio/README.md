@@ -1,8 +1,12 @@
 # Partie 2 — Classification audio
 
-## Objectif
+## Principe du projet
 
-Reconnaissance en continu de quatre noms de composants électroniques (capacité, microcontrôleur, relais et résistance) sur Arduino Nano 33 BLE Sense. Le modèle est entraîné sous Edge Impulse, puis déployé sur la carte. Les prédictions sont transmises à Node-RED par liaison série USB.
+Reconnaître un mot en continu à partir d'un microphone impose de distinguer la parole utile du bruit, mais aussi de réagir rapidement sans interrompre l'écoute. L'application étudiée reconnaît quatre noms de composants électroniques : capacité, microcontrôleur, relais et résistance. Le modèle tourne directement sur l'Arduino Nano 33 BLE Sense ; Node-RED reçoit les prédictions par liaison série USB et permet de suivre le résultat.
+
+![Supervision audio pendant un essai réel](doc/figures/11_dashboard.png)
+
+Trois versions du modèle ont été évaluées sous Edge Impulse. La version retenue atteint 87,5 % en validation et 66,67 % sur le test indépendant. Ce contraste illustre les difficultés d'une reconnaissance vocale sur un corpus limité.
 
 Deux classes supplémentaires complètent le vocabulaire : `noise` pour le bruit ambiant et `unknown` pour les mots non ciblés.
 
@@ -16,11 +20,11 @@ flowchart LR
 
 ## 1. Acquisition et préparation des données
 
-La collecte repose sur le microphone PDM intégré à l'Arduino, échantillonné à 16 kHz. Une extension locale, **Acquisition guidée TinyML**, a été développée en HTML, CSS et JavaScript et intégrée à Edge Impulse Studio. Elle facilite la sélection des classes et des jeux de données, l'enregistrement de lots de 10 secondes et le découpage des clips après contrôle du contenu.
+La constitution du corpus a nécessité une collecte répétée et régulière des différents mots. Pour faciliter cette étape, une extension locale, **Acquisition guidée TinyML**, a été développée en HTML, CSS et JavaScript et intégrée à Edge Impulse Studio. Elle pilote l'enregistrement de lots de 10 secondes via le microphone PDM de l'Arduino (16 kHz), guide les créneaux de parole et facilite le découpage des clips après écoute, en distinguant apprentissage et test.
 
 ![Interface de collecte automatique intégrée à Edge Impulse](doc/figures/18_extension_collecte.png)
 
-Un diagnostic a mis en évidence un délai de 43,08 s entre la demande d'acquisition et le démarrage effectif du microphone lors d'un essai. Les consignes de parole sont désormais synchronisées sur l'événement de démarrage émis par Studio. Cette approche évite de prononcer le mot avant l'enregistrement.
+Les premiers essais ont révélé un problème de synchronisation : un diagnostic a mesuré un délai de 43,08 s entre la demande et le démarrage du microphone. L'extension déclenche donc les consignes de parole sur l'événement de démarrage réel émis par Studio, plutôt que sur un délai fixe.
 
 Le choix d'une durée de clip de 1,5 s tient compte des mots longs, notamment « microcontrôleur ». Les enregistrements incomplets ou incorrectement étiquetés doivent être écartés. Le jeu de données est constitué en réservant chaque lot à l'apprentissage ou au test avant découpage.
 
@@ -34,7 +38,7 @@ Le choix d'une durée de clip de 1,5 s tient compte des mots longs, notamment «
 
 [Code de l'extension](1-EdgeImpulse/guide_acquisition.html) · [Protocole d'acquisition et diagnostic de synchronisation](1-EdgeImpulse/instructions.md)
 
-## 2. Création de l'impulsion
+## 2. Transformer la parole en caractéristiques MFCC
 
 L'impulsion associe le traitement MFCC à un réseau neuronal de classification à six sorties. Une fenêtre audio de 1,5 s contient 24 000 échantillons, transformés en 975 caractéristiques (75 trames de 13 coefficients).
 
@@ -54,9 +58,9 @@ L'impulsion associe le traitement MFCC à un réseau neuronal de classification 
 
 [Paramètres MFCC](doc/figures/03_mfcc.png) · [Explorateur des caractéristiques](doc/figures/04_features.png)
 
-## 3. Entraînement et choix du modèle
+## 3. Comparer les versions V1, V2 et V3
 
-L'entraînement a donné lieu à plusieurs essais portant sur le nombre de cycles, le taux d'apprentissage, la taille du lot et l'augmentation des données audio. Les réglages relevés comprennent notamment 100 cycles, un taux de 0,005 et un lot de 32, puis 50 cycles, un taux de 0,001 et un lot de 8.
+Le premier modèle donne des résultats insuffisants, notamment pour le relais. Plusieurs essais d'entraînement ont donc été menés en modifiant le nombre de cycles, le taux d'apprentissage, la taille du lot et l'augmentation des données audio. Les réglages relevés comprennent notamment 100 cycles, un taux de 0,005 et un lot de 32, puis 50 cycles, un taux de 0,001 et un lot de 8.
 
 L'architecture observée repose sur deux blocs de convolution 1D (8 puis 16 filtres), des couches de dropout de 0,25 et une sortie à six classes. Des variations de l'ajout de bruit et du masquage de bandes temporelles et fréquentielles ont été expérimentées.
 
@@ -74,7 +78,7 @@ V1 et V2 présentent notamment des difficultés sur le relais. V3 est retenu pou
 
 [Matrice V1](doc/figures/12_validation_v1.png) · [Matrice V2](doc/figures/14_validation_v2.png) · [Réglages expérimentés](doc/figures/16_reglages_entrainement.png) · [Augmentation audio](doc/figures/17_augmentation_audio.png)
 
-## 4. Évaluation du modèle
+## 4. Au-delà de la validation : le test indépendant
 
 Sur le jeu de test indépendant, V3 obtient **66,67 % d'exactitude**, soit 32 clips correctement classés sur 48. Le F1 pondéré est de 0,67 et la ROC-AUC de 0,86.
 
@@ -86,7 +90,7 @@ Une calibration de la détection d'événements a également été réalisée so
 
 [Résultats de test](doc/figures/08_test.png) · [Calibration FAR/FRR](doc/figures/20_calibration_far_frr.png)
 
-## 5. Déploiement sur Arduino
+## 5. Passer à l'écoute continue sur Arduino
 
 Le modèle V3 est exporté en bibliothèque Arduino quantifiée int8 (version 1.0.1), avec le compilateur EON. Le sketch initialise le microphone PDM et utilise un double buffer pour alimenter l'inférence continue.
 
@@ -104,7 +108,7 @@ L'extraction MFCC et la classification s'effectuent entièrement sur l'Arduino, 
 
 [Instructions de déploiement](2-ArduinoMicrophone/README.md)
 
-## 6. Supervision avec Node-RED
+## 6. Visualiser et stabiliser les décisions avec Node-RED
 
 Le flow reçoit les messages série, décode le JSON et applique des seuils de confiance spécifiques aux classes. Ce post-traitement rejette les détections incertaines sans modifier les probabilités calculées par le modèle.
 
@@ -112,17 +116,15 @@ Le flow reçoit les messages série, décode le JSON et applique des seuils de c
 
 Le dashboard permet de consulter les six probabilités, la classe prédite, le dernier mot reconnu et les temps de calcul. Une détection acceptée reste visible quatre secondes, puis l'affichage revient à l'état « En écoute », sans interrompre l'inférence. Un historique des dernières prédictions est disponible avec export CSV.
 
-![Dashboard réel pendant un essai à deux prédictions par seconde](doc/figures/11_dashboard.png)
-
 La capture montre 137 ms d'extraction MFCC et 9 ms de classification, soit un temps de calcul cumulé de 146 ms. La cadence est de deux prédictions par seconde. Ces mesures ponctuelles ne comprennent ni la durée d'acquisition de la fenêtre, ni la transmission série, ni l'affichage.
 
 [Configuration et reproduction du flow](3-NodeRED/README.md)
 
 ## Conclusion
 
-Le système assure une reconnaissance continue des mots-clés directement sur l'Arduino, avec une transmission des résultats vers un tableau de bord de supervision. L'extension d'acquisition a facilité la constitution du corpus et résolu un problème de synchronisation lors des enregistrements.
+La chaîne fonctionne depuis la collecte des exemples jusqu'à l'affichage des prédictions issues de l'Arduino. L'extension a apporté une solution concrète au problème de synchronisation des acquisitions ; le passage à l'inférence continue et le dashboard ont permis d'observer les décisions en situation réelle.
 
-La validation atteint 87,5 %, contre 66,67 % sur le jeu indépendant. Les confusions observées, notamment avec la capacité et les mots inconnus, montrent l'intérêt d'un corpus plus représentatif et d'une évaluation complémentaire en conditions réelles.
+Le meilleur modèle en validation (87,5 %) n'atteint que 66,67 % sur le jeu indépendant. Le post-traitement facilite la lecture des résultats, mais ne corrige pas les erreurs du modèle lui-même. Les confusions, notamment avec la capacité et les mots inconnus, restent un axe d'amélioration du corpus et du système de reconnaissance.
 
 ## Ressources
 

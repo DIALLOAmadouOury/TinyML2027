@@ -2,9 +2,11 @@
 
 ## 1. Objectif
 
-Reconnaître les trois gestes acquis au TP01 (immobilité, glissement périodique et tapotements) à partir de quatre caractéristiques du signal accélérométrique. Comparer un modèle majoritaire, une régression logistique et un réseau dense, puis préparer le réseau pour le déploiement embarqué.
+Le TP01 a montré que l'immobilité, le glissement périodique et les tapotements présentent des signatures accélérométriques différentes, sans être parfaitement séparables par une seule caractéristique. Reste à déterminer si un modèle peut reconnaître ces gestes de façon fiable à partir des quatre caractéristiques extraites.
 
-## 2. Données et protocole
+Trois approches sont comparées : un modèle majoritaire, une régression logistique et un réseau dense. La régression et le réseau classent correctement les 51 fenêtres du test réservé. Avant de retenir un modèle pour l'embarqué, il faut toutefois examiner la validation croisée, la taille du réseau et les limites de ce résultat.
+
+## 2. Séparer les données sans fuite entre sessions
 
 Les acquisitions du TP01 comprennent 255 fenêtres valides issues de 15 enregistrements répartis sur cinq sessions. Chaque session contient 51 fenêtres, soit 17 par classe. Les fenêtres de 256 échantillons, avec un pas de 128, se recouvrent à 50 %. L'axe utilisé est ax_g et la bande de puissance est 0,5–10 Hz.
 
@@ -21,7 +23,7 @@ Commande initiale :
 uv run python -m tinyml2027.train_motion --test-session s05
 ```
 
-## 3. Prétraitement
+## 3. Préparer les caractéristiques pour l'apprentissage
 
 Deux caractéristiques sont transformées par logarithme décimal avant standardisation. Les constantes évitent le logarithme de zéro. Les paramètres finaux sont appris exclusivement sur s01 à s04.
 
@@ -38,7 +40,7 @@ La transformation standardisée est z = (x − moyenne) / écart-type.
 
 L'immobilité se distingue par une faible RMS et une faible puissance. Le glissement présente une fréquence dominante généralement basse et une puissance élevée. Les tapotements se caractérisent par un facteur de crête plus élevé, mais leurs amplitudes et puissances sont dispersées. La combinaison des entrées est donc utile. La figure montre les 255 fenêtres après application des paramètres appris sur l'entraînement seul.
 
-## 4. Modèles
+## 4. Trois approches de classification
 
 Le modèle majoritaire sert de référence. La régression logistique apprend une séparation linéaire des caractéristiques transformées. Le réseau dense comprend quatre entrées, huit neurones ReLU et trois sorties Softmax. L'optimiseur Adam utilise un taux de 0,01, des lots de 16 et 300 époques par entraînement ; la graine est 2027.
 
@@ -46,7 +48,7 @@ Le modèle majoritaire sert de référence. La régression logistique apprend un
 
 La première couche contient 4 × 8 + 8 = 40 paramètres et la seconde 8 × 3 + 3 = 27. Le total est de 67 paramètres (56 poids et 11 biais), soit 268 octets de paramètres FP32 hors structure et métadonnées.
 
-## 5. Validation croisée et test
+## 5. Comparer les modèles sur des données réservées
 
 | Session de validation | Majoritaire | Logistique | Dense |
 |---|---:|---:|---:|
@@ -74,7 +76,7 @@ Le majoritaire prédit toujours l'immobilité. Les deux autres modèles classent
 
 À titre de comparaison, le cours rapporte 0,864 de macro-F1 moyen en validation croisée pour le réseau, puis 0,961 d'accuracy sur s05 pour le réseau et 0,980 pour la régression. Les captures étant différentes, ces scores ne permettent pas de conclure à une supériorité générale du modèle entraîné dans ce TP.
 
-## 6. Analyse des probabilités
+## 6. Derrière le score de test : les probabilités
 
 ![Probabilités sur s05](figures/04_probabilites_prediction.png)
 
@@ -114,7 +116,7 @@ Ce décalage systématique peut modifier les activations et les décisions du r�
 
 ## 9. Conclusion
 
-Les deux modèles entraînés obtiennent des scores élevés en validation croisée et reconnaissent les trois gestes sans erreur sur la session réservée. Le réseau compact conserve ses décisions après conversion FP32. Le prochain objectif est de mesurer l'effet de la quantification INT8 et de vérifier le fonctionnement réel sur Arduino. Le score de test parfait reste limité aux conditions de s05.
+La régression et le réseau dense donnent des résultats proches en validation croisée et classent les trois gestes sans erreur sur s05. Le score parfait sur cette seule session n'établit pas pour autant une généralisation à toutes les conditions de mesure. Le réseau compact conserve ses décisions après conversion FP32 : il est donc prêt à servir de référence pour la quantification INT8 et les essais sur Arduino au TP03.
 
 ## Livrables
 

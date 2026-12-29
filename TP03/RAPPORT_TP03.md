@@ -2,7 +2,9 @@
 
 ## 1. Objectif et matériel
 
-Ce TP porte sur la conversion en INT8 du modèle entraîné au TP02 et son déploiement sur une Arduino Nano 33 BLE Sense (version originale, LSM9DS1). Les essais sont réalisés sous Windows, dans JupyterLab, à partir des acquisitions du TP01.
+Le réseau du TP02 reconnaît les trois gestes sur la session de test. Mais le passage à un microcontrôleur soulève deux nouvelles questions : la quantification INT8 modifie-t-elle ses décisions et le calcul embarqué reproduit-il celui effectué sur ordinateur ? Le modèle est déployé sur une Arduino Nano 33 BLE Sense (version originale, LSM9DS1), à partir des acquisitions du TP01 et d'un environnement Windows/JupyterLab.
+
+Le rejeu des huit témoins sur Arduino est conforme. En direct, le système obtient 47 décisions correctes sur 51 : un résultat qui montre à la fois la faisabilité du déploiement et les limites du modèle face à de nouveaux gestes.
 
 Le réseau 4-8-3 possède 67 paramètres (56 poids et 11 biais). Les quatre entrées sont la RMS, le facteur de crête, la fréquence dominante et la puissance spectrale de bande (0,5–10 Hz). La RMS et la puissance passent par un logarithme avant standardisation. Le modèle final reste celui du TP02.
 
@@ -33,7 +35,7 @@ Sur le réseau réel, la fenêtre s05_stationary_t01@1280 donne les entrées [-1
 
 La comparaison des sorties de la simulation NumPy et de LiteRT sur les 51 fenêtres donne 153 codes identiques (0 LSB d'écart). La simulation utilise encore des entiers élargis et des calculs flottants pour la remise à l'échelle et le Softmax. Une vérification sur la carte reste donc nécessaire.
 
-## 4. Impact de la conversion (partie C)
+## 4. Ce que change la conversion INT8 (partie C)
 
 | Mesure sur s05 | FP32 | INT8 |
 |---|---:|---:|
@@ -101,7 +103,7 @@ Le calcul C++ sur ordinateur est ensuite comparé à Python :
 
 Le test automatique a donné : `1 passed in 3.32s`. Voir [la sortie du test](test_cpp.txt).
 
-## 6. Déploiement et rejeu (partie E)
+## 6. Vérifier la concordance PC–Arduino (partie E)
 
 Carte : Nano 33 BLE Sense originale, LSM9DS1, port COM4. Firmware infer_nano 0.1.0, plateforme arduino:mbed_nano 4.6.0, Arduino_TensorFlowLite 2.4.0-ALPHA et Arduino_LSM9DS1 1.1.1.
 
@@ -128,7 +130,7 @@ La SRAM statique inclut l'arena réservée. Les 788 octets ne représentent pas 
 
 Les huit témoins sont validés lors du rejeu (8/8 OK). Les caractéristiques sont conformes et le SHA-256 affiché par la carte correspond au manifeste. Les deux calculs prennent ensemble entre 281 et 773 µs. Cette étape permet de vérifier le calcul embarqué avec des signaux connus avant de tester de nouveaux gestes.
 
-## 7. Essais en direct (partie F)
+## 7. De la vérification numérique aux essais en direct (partie F)
 
 Trois essais de 20 secondes sont réalisés en reprenant les gestes du TP01. Chaque essai contient 17 décisions.
 
@@ -201,7 +203,7 @@ Livrables à associer au rapport :
 
 ## 10. Conclusion
 
-Le modèle du TP02 a été converti en INT8 et déployé sur la Nano. Sur s05, les classes prédites en FP32 et en INT8 sont identiques. Le rejeu des huit témoins ne présente aucun écart sur les codes INT8. En conditions réelles, 47/51 décisions sont correctes ; les tapotements restent le geste le plus difficile à reconnaître. Le temps de calcul reste inférieur au délai entre deux prédictions.
+Le passage en INT8 ne modifie pas les classes prédites sur s05 et le calcul embarqué reproduit les codes INT8 des huit témoins. Le déploiement est donc fonctionnel, avec un temps de calcul inférieur au délai entre deux prédictions. L'essai en direct révèle toutefois un écart avec le test sur données enregistrées : 47/51 décisions correctes, les tapotements étant le geste le plus difficile à reconnaître. Cette différence justifie de distinguer la conformité du calcul et la qualité de reconnaissance en conditions réelles.
 
 Ces résultats restent limités à la carte utilisée et aux trois essais retenus. Les fenêtres se recouvrent, donc les 51 décisions ne sont pas 51 expériences indépendantes. De nouvelles acquisitions de tapotements et de glissements avec différentes intensités, suivies de tests sur des sessions indépendantes, permettraient d'approfondir l'évaluation du modèle.
 

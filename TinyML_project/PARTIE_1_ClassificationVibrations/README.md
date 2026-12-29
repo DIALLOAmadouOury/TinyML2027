@@ -8,7 +8,9 @@ Comment reconnaître le régime de fonctionnement d'une source de vibrations à 
 
 Dans un contexte de surveillance de machines, une variation du régime vibratoire peut traduire un changement de fonctionnement. Le projet étudie ce principe sur un banc expérimental simple : le vibreur d'un smartphone sert de source mécanique et l'Arduino Nano 33 BLE Sense mesure les vibrations transmises par le support. L'objectif est de distinguer quatre régimes prédéfinis, puis d'exécuter l'ensemble de la classification sur la carte. Il ne s'agit pas de diagnostiquer une panne réelle.
 
-La démarche suivie est la suivante :
+Les essais conduisent à un modèle INT8 capable de distinguer les quatre régimes sur le montage retenu. Lors du dernier test LIVE, les 24 décisions sont correctes, contre 19 sur 24 au premier essai complet. Le détail des essais permet de retracer la démarche, du choix du support à la vérification sur la carte.
+
+La chaîne de traitement est la suivante :
 
 ```text
 Vibreur → Accéléromètre 3 axes → Fenêtrage → Caractéristiques
@@ -42,7 +44,7 @@ L'application de test du vibreur permet de modifier les durées d'activation et 
 
 *Figure 2 — Consignes de commande du vibreur, et non signaux d'accélération mesurés.*
 
-## 3. Acquisition et analyse des vibrations
+## 3. Du signal mesuré aux signatures vibratoires
 
 L'acquisition est pilotée par Python via la liaison série. Chaque essai comprend 14 s d'enregistrement brut, dont 10 s utiles après retrait des marges initiale et finale. Ce découpage évite de considérer les transitions liées à la manipulation du téléphone. Un contrôle automatique vérifie les séquences, la fréquence d'échantillonnage et les lacunes avant validation.
 
@@ -73,7 +75,7 @@ L'étude fréquentielle a également montré que les pics dominants de l'envelop
 
 → [Étude de faisabilité complète, signaux centrés, spectres et autocorrélations](doc/etude_faisabilite.md)
 
-## 4. Préparation des données et choix du modèle
+## 4. Des signatures au modèle de classification
 
 ### Fenêtrage et caractéristiques
 
@@ -107,7 +109,7 @@ Sur les fenêtres de 4 s, le MLP et la régression logistique atteignent tous de
 
 → [Notebook d'entraînement](2-Training/notebooks/01_entrainement_vibrations.ipynb) · [Analyse et comparaison détaillées](doc/analyse_entrainement_p02.md)
 
-## 5. Quantification et implémentation embarquée
+## 5. Faire fonctionner le modèle sur Arduino
 
 Le modèle est converti en INT8 avec TensorFlow Lite. Les 48 prédictions hors pli restent correctes dans les deux formats.
 
@@ -128,7 +130,7 @@ Le firmware final réalise lui-même l'acquisition, le calcul des caractéristiq
 
 → [Quantification](doc/choix_mlp_quantification.md) · [Diagnostic et correction du REPLAY](doc/diagnostic_replay_p02.md)
 
-## 6. Validation sur la carte réelle
+## 6. Le modèle reconnaît-il les régimes en direct ?
 
 Deux tests complémentaires ont été effectués le 27 décembre 2026.
 
@@ -162,7 +164,7 @@ Le traitement complet reste inférieur à l'intervalle moyen entre deux mesures 
 
 ## 7. Conclusion et limites
 
-Le projet montre qu'un microcontrôleur peut reconnaître quatre régimes vibratoires à partir de trois caractéristiques simples, avec un modèle INT8 et un temps de calcul compatible avec l'acquisition. La validation LIVE confirme le fonctionnement sans calcul de prédiction sur le PC.
+Le choix du support et des caractéristiques s'est révélé aussi important que celui du modèle. Après la correction de la conversion INT8, les essais valident le calcul embarqué et montrent qu'il est possible de reconnaître quatre régimes à partir de trois caractéristiques simples, sans calcul de prédiction sur le PC. Le traitement reste compatible avec la cadence d'acquisition.
 
 Ces performances restent liées au corpus de 12 acquisitions et au montage P02. Les fenêtres chevauchantes ne sont pas indépendantes et le modèle déployé n'a pas été validé sur un autre support ou avec un autre moteur. Une validation sur plusieurs configurations serait nécessaire avant une application industrielle.
 
