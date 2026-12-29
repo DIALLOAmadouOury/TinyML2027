@@ -2,6 +2,9 @@
 
 ## Protocole
 
+![Panneau de collecte automatique de l'extension](../doc/figures/18_extension_collecte.png)
+
+
 Le microphone PDM de l'Arduino Nano 33 BLE Sense acquiert des signaux à 16 kHz. Edge Impulse stocke les acquisitions et entraîne le modèle. Le guide [guide_acquisition.html](guide_acquisition.html) est une extension locale qui pilote la carte via l'API Studio, sans conserver de fichier audio sur disque ni de clé API.
 
 1. Servir le dossier `1-EdgeImpulse` avec le serveur Python local (`python -m http.server 8080 --bind 127.0.0.1`). Ouvrir l'extension dans Studio (URL : `http://localhost:8080/guide_acquisition.html`, authentification postMessage, rôle Admin, accès limité au projet).
@@ -16,6 +19,8 @@ La durée de clip initiale proposée est 1,5 s en raison des mots français long
 ## Diagnostic du démarrage réel
 
 L’ancien guide déclenchait les consignes à l’envoi de la demande, ce qui a conduit à une capture sans parole. Le diagnostic a mis en évidence une forte latence de démarrage. Le bouton **Lancer le test de synchronisation** ouvre une connexion au WebSocket de Studio via son jeton de projet, puis demande une acquisition temporaire de 10 s sous le label `test_sync`. Le journal horodate la commande, la réponse API, les événements reçus et la confirmation du nouveau fichier. Les clés et jetons sont exclus du journal. Le test demande de compter à voix haute pendant 30 s. Le format des événements a été confirmé lors d'un test réel. Le chronomètre du guide principal est désormais déclenché par le véritable événement de démarrage, et non par un délai fixe. Retirer le label temporaire avant l'entraînement.
+
+![Module de diagnostic du démarrage](../doc/figures/19_extension_diagnostic.png)
 
 ### Mesure du test réel
 

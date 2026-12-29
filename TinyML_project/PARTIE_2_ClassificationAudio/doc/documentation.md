@@ -8,11 +8,48 @@ Matériel et outils : Arduino Nano 33 BLE Sense (microphone PDM intégré), Edge
 
 Le traitement MFCC et la classification sont embarqués. Node-RED reçoit les probabilités et ne réalise pas l'inférence du modèle.
 
-## 2. Acquisition et constitution du jeu de données
+## 2. Extension locale d'acquisition intégrée à Edge Impulse
 
-Le microphone est utilisé en mono à 16 kHz. Les acquisitions ont été réalisées via Edge Impulse. Un guide local permet de synchroniser les créneaux de parole avec le démarrage effectif de la carte, puis d'écouter et de découper les enregistrements.
+### Développement et fonctionnement
 
-Une difficulté a été rencontrée au départ : la demande d'acquisition et le démarrage réel du microphone n'étaient pas simultanés. Lors d'un essai, le démarrage est intervenu 43,08 s après la demande. L'événement Studio `sampling-started` déclenche donc les consignes visuelles. Voir le [protocole détaillé](../1-EdgeImpulse/instructions.md) et la [chronologie mesurée](evidence_sync/chronologie_test_sync.csv).
+Une extension locale, nommée « Acquisition guidée TinyML », a été développée en HTML, CSS et JavaScript puis ajoutée à Edge Impulse Studio pour assister la collecte des données. Elle sert de panneau de contrôle pour l'Arduino Nano 33 BLE Sense connecté en acquisition distante.
+
+![Panneau d'acquisition automatique](figures/18_extension_collecte.png)
+
+Le guide permet de sélectionner le label et le jeu de données Training ou Testing, demander à l'Arduino une acquisition de 10 s à 16 kHz, puis guider quatre prononciations par des créneaux visuels. Pour les mots inconnus, il propose d'autres mots ; pour le bruit ambiant, la consigne est de ne pas parler. Le jeu reste associé au lot lors du découpage pour éviter un mélange des segments d'un même brut entre les deux ensembles.
+
+L'application récupère la clé API transmise par le parent Studio via `postMessage`, vérifie l'origine de la réponse, filtre les demandes au projet configuré et exige le rôle nécessaire avant une opération d'acquisition. Les secrets ne sont pas inclus dans le journal de diagnostic.
+
+### Diagnostic de synchronisation
+
+La première version déclenchait les consignes au moment de la demande d'acquisition. Le microphone ne démarrait cependant pas immédiatement, ce qui a conduit à une capture sans la parole attendue. Un mode diagnostic temporaire a donc été implémenté pour relever la chronologie des événements Studio.
+
+![Mode diagnostic ajouté au guide](figures/19_extension_diagnostic.png)
+
+| Événement | Temps depuis la demande (s) |
+|---|---:|
+| Acceptation API | 0,15 |
+| Demande reçue | 0,27 |
+| Démarrage d'échantillonnage | 43,08 |
+| Lecture du buffer | 53,19 |
+| Début du transfert | 94,29 |
+| Nouveau fichier dans Studio | 95,12 |
+| Fin de l'acquisition | 95,19 |
+| Confirmation du fichier par le guide | 97,09 |
+
+Le fichier test contenait 161 792 échantillons, soit 10,112 s à 16 kHz. L'extension a été corrigée en ouvrant le WebSocket avant la demande et en attendant l'événement `sampling-started-<id>` correspondant à l'identifiant de cette acquisition. Le signal visuel de parole ne démarre donc pas sur un simple délai arbitraire. La correction a été vérifiée sur une simulation reprenant cette chronologie, puis confirmée en acquisition réelle. La mesure est ponctuelle et ne décrit pas la variabilité de la latence.
+
+[Chronologie CSV](evidence_sync/chronologie_test_sync.csv).
+
+### Contrôle et découpage
+
+Les fichiers bruts restent dans Studio. Le guide affiche les propositions de segmentation via `find-segments`, permet l'écoute puis la sélection manuelle des segments appropriés et appelle `segment` après confirmation. Quatre créneaux fixes sont proposés pour le bruit ambiant, pour lequel la détection de parole ne convient pas. Le guide permet aussi de reprendre un lot de bruit brut non découpé.
+
+Il vérifie les identifiants des clips créés, le label, la durée et l'état actif. Quand les clips sont vérifiés, le brut resté actif peut être désactivé sans être supprimé, ce qui permet de le conserver pour traçabilité sans fausser les compteurs. Le contrôle automatique ne remplace pas l'écoute humaine.
+
+Le tableau de suivi compte les clips actifs à 16 kHz de durée proche de la durée cible. Le code se trouve dans [guide_acquisition.html](../1-EdgeImpulse/guide_acquisition.html) ; les étapes d'installation et de collecte sont documentées dans [instructions.md](../1-EdgeImpulse/instructions.md).
+
+### Dataset constitué
 
 | Jeu de données | Nombre de fenêtres | Durée |
 |---|---:|---:|
@@ -20,7 +57,7 @@ Une difficulté a été rencontrée au départ : la demande d'acquisition et le 
 | Test indépendant | 48 | 1 min 12 s |
 | Ensemble | 128 | 3 min 12 s |
 
-![Répartition du dataset](figures/01_dataset.png)
+![Répartition du dataset et onglet Acquisition guidée TinyML dans Studio](figures/01_dataset.png)
 
 Les clips durent 1,5 s ; les données de test ne servent pas à ajuster les poids du modèle. La validation interne est distincte du test indépendant.
 
@@ -100,6 +137,17 @@ Le test de V3 donne une exactitude de **66,67 %**, une précision pondérée de 
 Sur les 48 fenêtres étiquetées (8 par classe), 32 sont correctement classées. La résistance est parfois reconnue comme relais, tandis que des mots inconnus sont confondus avec des mots cibles. La capacité reçoit également des faux positifs issus de plusieurs classes. Le marqueur temporaire `testing` visible dans l'explorateur ne constitue pas une classe cible.
 
 L'écart entre validation et test montre une généralisation encore limitée. L'exactitude de test ne doit pas être confondue avec le taux de fenêtres acceptées affiché par le dashboard.
+
+
+### Calibration de la détection d'événements
+
+La fonctionnalité Performance Calibration a été essayée avec des échantillons de test superposés à du bruit de fond artificiel. La classe temporaire `testing`, absente des classes d'apprentissage, a d'abord empêché l'exécution ; la calibration a ensuite pu être réalisée. La configuration sauvegardée visible dans les captures donne un seuil de détection de 0,22, un FAR moyen de 11,1 % et un FRR moyen de 46,9 %.
+
+![Courbe de compromis FAR et FRR](figures/20_calibration_far_frr.png)
+
+![Résultats de la configuration de calibration](figures/21_calibration_resultats.png)
+
+La capacité présente notamment un FAR de 36,5 % dans cet essai, ce qui confirme sa tendance aux fausses activations. Ces taux d'événements simulés ne sont pas comparables directement à l'exactitude du test de clips ; les réglages de calibration Studio ne doivent pas non plus être confondus avec les seuils de décision appliqués ensuite dans Node-RED.
 
 ## 6. Déploiement et inférence continue sur Arduino
 
