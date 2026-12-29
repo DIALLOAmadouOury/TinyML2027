@@ -49,6 +49,15 @@
 </div>
 <div class="actions"><button type="button" id="pilotStart" disabled>Lancer une acquisition réelle</button><a class="link" href="https://studio.edgeimpulse.com/studio/1201334/acquisition/training" target="_blank" rel="noopener">Data acquisition ↗</a></div>
 <p class="status" id="pilotStatus" role="status">Attendre la confirmation du rôle Admin et de la connexion distante.</p>
+<div id="resumeNoisePanel" class="validation" hidden>
+<h2>Reprendre un brut de bruit ambiant</h2>
+<p class="small">Uniquement pour un fichier de 10 s actif, jamais découpé. Vérifier son nom et écouter le contenu avant de confirmer : un éventuel découpage antérieur ne doit pas être répété.</p>
+<div class="actions"><button type="button" class="secondary" id="listNoise" disabled>Lister les bruts existants</button></div>
+<label for="noiseSource" style="margin-top:10px">Fichier brut à reprendre</label>
+<select id="noiseSource" disabled><option value="">Choisir un fichier brut</option></select>
+<button type="button" id="resumeNoise" style="margin-top:10px" disabled>Reprendre ce brut</button>
+<p id="resumeNoiseStatus" class="status" role="status"></p>
+</div>
 <div id="reviewPanel" class="validation" hidden>
 <h2>Contrôle du dernier enregistrement</h2>
 <p id="reviewInfo" class="muted"></p>
@@ -58,11 +67,11 @@
 <label for="segmentMs">Durée proposée des clips (ms)</label><select id="segmentMs"><option value="1000">1 000 ms</option><option value="1500" selected>1 500 ms</option></select>
 <p class="small" style="margin-top:6px">Choix initial : 1,5 s pour préserver les mots longs. Utiliser une durée identique pour tout le corpus ; vérifier chaque proposition.</p>
 <div id="segmentRows" class="tablewrap"></div>
-<label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px"><input id="reviewConfirm" type="checkbox" style="width:auto;margin-top:4px">J’ai contrôlé la parole et les limites des segments sélectionnés. Si Studio conserve le brut, j’autorise sa désactivation après vérification des nouveaux clips, sans le supprimer.</label>
+<label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px"><input id="reviewConfirm" type="checkbox" style="width:auto;margin-top:4px"><span id="reviewConfirmText">J’ai contrôlé le contenu et les limites des segments sélectionnés. Si Studio conserve le brut, j’autorise sa désactivation après vérification des nouveaux clips, sans le supprimer.</span></label>
 <button type="button" id="reviewApply" disabled>Découper et exclure le brut si conservé</button>
 </div>
 <div class="actions" style="margin-top:12px"><button type="button" id="reviewManual" class="secondary">J’ai terminé le découpage / rejet dans Studio</button></div>
-<p class="small" style="margin-top:8px">N’enchaîner qu’après contrôle. Pour noise, découper des segments fixes de la même durée dans Studio ; désactiver le brut conservé. La détection de parole n’est pas adaptée au bruit seul.</p>
+<p class="small" style="margin-top:8px">N’enchaîner qu’après contrôle. Pour noise, le guide propose quatre segments fixes de la même durée, sans détection de parole. Le brut conservé est désactivé après vérification.</p>
 <p class="status" id="reviewStatus" role="status"></p>
 </div>
 </section>
@@ -275,7 +284,7 @@ async function cloudDevices(){
  }).join(" | ");
 }
 async function cloudRefresh(){
- if(cloudBusy||pilotBusy||reviewBusy||syncBusy)return;cloudBusy=true;pilotDevice=null;updatePilotButton();el("cloudRefresh").disabled=true;
+ if(cloudBusy||pilotBusy||reviewBusy||syncBusy||resumeBusy)return;cloudBusy=true;pilotDevice=null;updatePilotButton();el("cloudRefresh").disabled=true;
  el("cloudStatus").textContent="Lecture du dataset en cours…";cloudTable();
  try{
   if(!connection)connection=await connectCloud();
@@ -294,6 +303,7 @@ async function cloudRefresh(){
 
 // One pair of selectors for both acquisition modes; no competing label or split.
 const autoLabel=label,autoSplit=split;
+let resumeBusy=false,noiseCandidates=[];
 function selectionText(target,category){
  return textFor(target)+" ("+target+") — "+(category==="training"?"Apprentissage":"Test indépendant");
 }
@@ -305,7 +315,8 @@ function refreshSelection(){
  el("pilotStart").textContent=valid?"Lancer : "+textFor(target):"Choisir une classe";
 }
 function selectionChanged(){
- if(pilotBusy||pilotUsed||review||reviewBusy||run||pending||syncBusy)return;
+ if(pilotBusy||pilotUsed||review||reviewBusy||run||pending||syncBusy||resumeBusy)return;
+ resetNoiseSelection();
  delete el("pilotStage").dataset.finished;
  pilotView("PRÊT",textFor(autoLabel.value));
  updatePilotButton();
@@ -314,8 +325,13 @@ autoLabel.addEventListener("change",selectionChanged);
 autoSplit.addEventListener("change",selectionChanged);
 function updatePilotButton(){
  const ready=connection?.role==="admin"&&pilotDevice!==null;
- const blocked=cloudBusy||pilotBusy||pilotUsed||!!review||reviewBusy||!!run||!!pending||syncBusy;
- el("syncStart").disabled=!ready||cloudBusy||syncBusy||pilotBusy||reviewBusy||!!run||!!pending;
+ const blocked=cloudBusy||pilotBusy||pilotUsed||!!review||reviewBusy||!!run||!!pending||syncBusy||resumeBusy;
+ const noiseSelected=autoLabel.value==="noise";
+ el("resumeNoisePanel").hidden=!noiseSelected||!!review||pilotBusy||pilotUsed;
+ el("listNoise").disabled=!noiseSelected||blocked||connection?.role!=="admin";
+ el("noiseSource").disabled=!noiseSelected||blocked||!noiseCandidates.length;
+ el("resumeNoise").disabled=!noiseSelected||blocked||connection?.role!=="admin"||!noiseCandidates.some(s=>String(s.id)===el("noiseSource").value);
+ el("syncStart").disabled=!ready||cloudBusy||syncBusy||pilotBusy||reviewBusy||!!run||!!pending||resumeBusy||!!review;
  el("pilotStart").disabled=!ready||blocked||!LABELS.some(x=>x[0]===autoLabel.value);
  if(!pilotBusy&&!review)refreshSelection();
  autoLabel.disabled=blocked;autoSplit.disabled=blocked;
@@ -342,7 +358,7 @@ function clearAudio(){
 function setReviewBusy(value){
  reviewBusy=value;
  for(const id of ["reviewListen","reviewFind","reviewManual","segmentMs","reviewConfirm"])el(id).disabled=value;
- el("reviewFind").disabled=value||review?.label==="noise"||!!review?.submitted;
+ el("reviewFind").disabled=value||!review||!!review?.submitted;
  el("reviewApply").disabled=value||!el("reviewConfirm").checked||!selectedSegments().length||!!review?.submitted;
  el("cloudRefresh").disabled=value;updatePilotButton();
 }
@@ -351,13 +367,15 @@ function showReview(sample,labelValue,category,elapsed,sync){
  review={sample,label:labelValue,category,segments:[],submitted:false,sync};
  el("reviewPanel").hidden=false;el("reviewSegments").hidden=false;
  el("segmentRows").replaceChildren();el("reviewConfirm").checked=false;
- el("reviewInfo").textContent="Label confirmé : "+sample.label+" — ID "+sample.id+" — "+(sample.filename??labelValue)+" ; "+category+" ; délai total "+elapsed.toFixed(1)+" s. "+(Number.isFinite(sample.totalLengthMs)?"Durée réelle "+(sample.totalLengthMs/1000).toFixed(3)+" s. ":"")+(Number.isFinite(sample.frequency)?sample.frequency+" Hz. ":"")+(sync?.startDelay!=null?"Démarrage à "+sync.startDelay.toFixed(2)+" s. ":"Démarrage non confirmé. ")+(sync?.readingDelay!=null?"Lecture à "+sync.readingDelay.toFixed(2)+" s.":"");
- el("reviewStatus").textContent=labelValue==="noise"?"Écouter le bruit, puis effectuer le découpage fixe dans Studio.":"Écouter le fichier puis demander à Edge Impulse de proposer les segments.";
- el("reviewFind").disabled=labelValue==="noise";el("reviewApply").disabled=true;
+ el("reviewInfo").textContent="Label confirmé : "+sample.label+" — ID "+sample.id+" — "+(sample.filename??labelValue)+" ; "+category+(Number.isFinite(elapsed)?" ; délai total "+elapsed.toFixed(1)+" s. ":" ; brut existant repris. ")+(Number.isFinite(sample.totalLengthMs)?"Durée réelle "+(sample.totalLengthMs/1000).toFixed(3)+" s. ":"")+(Number.isFinite(sample.frequency)?sample.frequency+" Hz. ":"")+(sync?.startDelay!=null?"Démarrage à "+sync.startDelay.toFixed(2)+" s. ":"Démarrage non confirmé. ")+(sync?.readingDelay!=null?"Lecture à "+sync.readingDelay.toFixed(2)+" s.":"");
+ el("reviewStatus").textContent=labelValue==="noise"?"Écouter le bruit, puis proposer les quatre segments fixes. Vérifier l’absence de parole.":"Écouter le fichier puis demander à Edge Impulse de proposer les segments.";
+ el("reviewFind").textContent=labelValue==="noise"?"Proposer 4 découpes fixes":"Proposer les découpes";
+ el("reviewConfirmText").textContent=labelValue==="noise"?"J’ai écouté le brut, vérifié l’absence de parole et les limites des segments, et confirmé que ce lot n’a jamais été découpé. J’autorise la désactivation du brut conservé, sans le supprimer, après vérification des clips.":"J’ai contrôlé la parole et les limites des segments sélectionnés. Si Studio conserve le brut, j’autorise sa désactivation après vérification des nouveaux clips, sans le supprimer.";
+ el("reviewFind").disabled=false;el("reviewApply").disabled=true;
  updatePilotButton();
 }
 function finishReview(text){
- clearAudio();review=null;el("reviewPanel").hidden=true;lock(false);pilotUsed=false;el("pilotStage").dataset.finished="yes";
+ clearAudio();review=null;el("reviewPanel").hidden=true;resetNoiseSelection();lock(false);pilotUsed=false;el("pilotStage").dataset.finished="yes";
  pilotView("PRÊT POUR LA SUITE","Choisir le prochain lot","finished");el("pilotStatus").textContent=text;
  updatePilotButton();
 }
@@ -397,7 +415,7 @@ function setSamplingId(state,id){
  for(const item of queued)acceptSamplingEvent(state,item.event,item.at);
 }
 async function startPilot(){
- if(pilotBusy||pilotUsed||cloudBusy||reviewBusy||review||run||pending||syncBusy||connection?.role!=="admin"||!pilotDevice)return;
+ if(pilotBusy||pilotUsed||cloudBusy||reviewBusy||review||run||pending||syncBusy||resumeBusy||connection?.role!=="admin"||!pilotDevice)return;
  if(document.hidden){el("pilotStatus").textContent="Garder l’extension visible pendant toute l’acquisition.";return;}
  const target=autoLabel.value,category=autoSplit.value;
  if(!LABELS.some(x=>x[0]===target)||!["training","testing"].includes(category))return;
@@ -510,7 +528,7 @@ function renderSegments(){
  const host=el("segmentRows");host.replaceChildren();
  if(!review?.segments?.length){host.textContent="Aucun segment proposé.";return;}
  const table=document.createElement("table"),head=document.createElement("thead"),tr=document.createElement("tr");
- for(const t of ["Garder","Segment renvoyé par Studio"]){const th=document.createElement("th");th.textContent=t;tr.append(th);}head.append(tr);table.append(head);
+ for(const t of ["Garder",review.label==="noise"?"Segment fixe — bruit ambiant":"Segment renvoyé par Studio"]){const th=document.createElement("th");th.textContent=t;tr.append(th);}head.append(tr);table.append(head);
  const body=document.createElement("tbody");
  for(const [i,s] of review.segments.entries()){
   const row=document.createElement("tr"),td=document.createElement("td"),check=document.createElement("input"),desc=document.createElement("td");
@@ -520,11 +538,64 @@ function renderSegments(){
   desc.textContent=Number.isFinite(begin)&&Number.isFinite(end)?(i+1)+". "+(begin/1000).toFixed(2)+" – "+(end/1000).toFixed(2)+" s":(i+1)+". "+JSON.stringify(s);row.append(td,desc);body.append(row);
  }table.append(body);host.append(table);
 }
+// SDK SegmentSampleRequestSegments: {startMs, endMs} (milliseconds).
+function fixedNoiseSegments(sample,ms){
+ if(sample.label!=="noise"||sample.frequency!==16000||!Number.isFinite(sample.totalLengthMs)||![1000,1500].includes(ms))throw Error("Brut noise à 16 kHz ou durée de clip non confirmés.");
+ const segments=[650,2900,5150,7400].map(startMs=>({startMs,endMs:startMs+ms}));
+ if(segments.some(s=>s.endMs>sample.totalLengthMs))throw Error("Enregistrement trop court pour quatre segments fixes.");
+ return segments;
+}
+function isRawNoise(sample){
+ return sample?.label==="noise"&&sample.isDisabled===false&&sample.frequency===16000&&Number.isFinite(sample.totalLengthMs)&&sample.totalLengthMs>=9000&&sample.totalLengthMs<=11000&&sample.isProcessing!==true&&sample.processingError!==true;
+}
+function resetNoiseSelection(){
+ noiseCandidates=[];const select=el("noiseSource");select.replaceChildren();
+ const empty=document.createElement("option");empty.value="";empty.textContent="Choisir un fichier brut";select.appendChild(empty);
+ select.value="";el("resumeNoiseStatus").textContent="";
+}
+function canResumeNoise(){
+ return autoLabel.value==="noise"&&["training","testing"].includes(autoSplit.value)&&connection?.role==="admin"&&!resumeBusy&&!pilotBusy&&!pilotUsed&&!cloudBusy&&!reviewBusy&&!review&&!run&&!pending&&!syncBusy;
+}
+async function listNoiseSources(){
+ if(!canResumeNoise())return;
+ const category=autoSplit.value;resumeBusy=true;resetNoiseSelection();updatePilotButton();
+ try{
+  const snapshot=await cloudCount(category);
+  noiseCandidates=snapshot.entries.filter(isRawNoise);
+  for(const sample of noiseCandidates){
+   const o=document.createElement("option");o.value=String(sample.id);o.textContent=(sample.filename??"noise")+" — ID "+sample.id+" — "+(sample.totalLengthMs/1000).toFixed(3)+" s";el("noiseSource").appendChild(o);
+  }
+  el("resumeNoiseStatus").textContent=noiseCandidates.length?noiseCandidates.length+" brut(s) actif(s). Sélectionner uniquement un lot jamais découpé.":"Aucun brut noise actif de 10 s dans ce jeu.";
+ }catch(e){el("resumeNoiseStatus").textContent=e.message;}
+ finally{resumeBusy=false;updatePilotButton();}
+}
+async function resumeNoiseSource(){
+ if(!canResumeNoise())return;
+ const id=el("noiseSource").value,category=autoSplit.value;
+ if(!noiseCandidates.some(s=>String(s.id)===id))return;
+ resumeBusy=true;updatePilotButton();
+ try{
+  const snapshot=await cloudCount(category);
+  const sample=snapshot.entries.find(s=>String(s.id)===id);
+  if(!isRawNoise(sample))throw Error("Ce brut a été modifié, désactivé ou n’est plus disponible. Actualiser la liste.");
+  pilotUsed=true;lock(true);
+  pilotView("FICHIER EXISTANT","Contrôler le bruit","finished");
+  el("pilotSelection").textContent="Lot repris : "+selectionText("noise",category);
+  el("pilotStatus").textContent="Brut existant ID "+id+" — aucun nouvel enregistrement.";
+  showReview(sample,"noise",category,null,null);
+ }catch(e){el("resumeNoiseStatus").textContent=e.message;}
+ finally{resumeBusy=false;updatePilotButton();}
+}
 async function findReview(){
- if(!review||reviewBusy||cloudBusy||review.label==="noise"||review.submitted||!connection)return;
+ if(!review||reviewBusy||cloudBusy||review.submitted||!connection)return;
  const selectedMs=Number(el("segmentMs").value);if(![1000,1500].includes(selectedMs))return;
  setReviewBusy(true);review.segments=[];el("reviewConfirm").checked=false;renderSegments();
  try{
+  if(review.label==="noise"){
+   review.segments=fixedNoiseSegments(review.sample,selectedMs);review.segmentMs=selectedMs;renderSegments();
+   el("reviewStatus").textContent="4 segments fixes à "+selectedMs+" ms proposés. Écouter le brut, cocher les segments sans parole puis confirmer. Aucun découpage appliqué.";
+   return;
+  }
   const path=PROJECT+"/raw-data/"+encodeURIComponent(review.sample.id)+"/find-segments";
   const found=await studioGet(path,connection.key,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({segmentLengthMs:selectedMs,shiftSegments:false})});
   if(!Array.isArray(found.segments)||found.segments.length>20)throw Error("Réponse de segmentation inattendue.");
@@ -680,6 +751,9 @@ el("syncStart").addEventListener("click",startSyncTest);
 
 el("pilotStart").dataset.ready="yes";
 el("pilotStart").addEventListener("click",startPilot);
+el("listNoise").addEventListener("click",listNoiseSources);
+el("noiseSource").addEventListener("change",updatePilotButton);
+el("resumeNoise").addEventListener("click",resumeNoiseSource);
 el("reviewListen").addEventListener("click",listenReview);
 el("reviewFind").addEventListener("click",findReview);
 el("reviewApply").addEventListener("click",applyReview);
