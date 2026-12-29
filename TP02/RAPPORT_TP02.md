@@ -6,7 +6,7 @@ Reconnaître les trois gestes acquis au TP01 (immobilité, glissement périodiqu
 
 ## 2. Données et protocole
 
-Les données personnelles du TP01 comprennent 255 fenêtres valides issues de 15 enregistrements répartis sur cinq sessions. Chaque session contient 51 fenêtres, soit 17 par classe. Les fenêtres de 256 échantillons, avec un pas de 128, se recouvrent à 50 %. L'axe utilisé est ax_g et la bande de puissance est 0,5–10 Hz.
+Les acquisitions du TP01 comprennent 255 fenêtres valides issues de 15 enregistrements répartis sur cinq sessions. Chaque session contient 51 fenêtres, soit 17 par classe. Les fenêtres de 256 échantillons, avec un pas de 128, se recouvrent à 50 %. L'axe utilisé est ax_g et la bande de puissance est 0,5–10 Hz.
 
 | Ensemble | Sessions | Fenêtres |
 |---|---|---:|
@@ -72,7 +72,7 @@ Le pli le plus difficile pour le réseau est s01 ; pour la régression logistiqu
 
 Le majoritaire prédit toujours l'immobilité. Les deux autres modèles classent correctement les 51 fenêtres de s05, avec 17 prédictions correctes par classe et aucune confusion. La précision, le rappel et le F1 sont égaux à 1 pour chacune des trois classes sur ce test.
 
-À titre de comparaison, le cours rapporte 0,864 de macro-F1 moyen en validation croisée pour le réseau, puis 0,961 d'accuracy sur s05 pour le réseau et 0,980 pour la régression. Les captures étant différentes, ces scores ne permettent pas de conclure à une supériorité générale de notre modèle.
+À titre de comparaison, le cours rapporte 0,864 de macro-F1 moyen en validation croisée pour le réseau, puis 0,961 d'accuracy sur s05 pour le réseau et 0,980 pour la régression. Les captures étant différentes, ces scores ne permettent pas de conclure à une supériorité générale du modèle entraîné dans ce TP.
 
 ## 6. Analyse des probabilités
 
@@ -100,7 +100,7 @@ Les huit fichiers sont conservés dans artifacts/motion/ : model.keras, model_fp
 
 **1. Fuite de données.** Deux fenêtres voisines partagent 128 mesures. Une répartition aléatoire peut placer des mesures communes dans l'entraînement et le test. Des fenêtres éloignées d'une même session partagent aussi les conditions de collecte. La séparation par session limite ces deux effets.
 
-**2. Choix du réseau.** Les deux modèles atteignent 100 % sur notre test, tandis que la régression obtient un macro-F1 moyen légèrement supérieur en validation croisée. Le réseau est retenu pour étudier la quantification INT8 et l'inférence TensorFlow Lite Micro. Un choix de déploiement devrait comparer les erreurs par classe sur plusieurs sessions indépendantes, la RAM, la Flash et la latence.
+**2. Choix du réseau.** Les deux modèles atteignent 100 % sur la session de test s05, tandis que la régression obtient un macro-F1 moyen légèrement supérieur en validation croisée. Le réseau est retenu pour étudier la quantification INT8 et l'inférence TensorFlow Lite Micro. Un choix de déploiement devrait comparer les erreurs par classe sur plusieurs sessions indépendantes, la RAM, la Flash et la latence.
 
 **3. Généralisation.** Les 51 fenêtres proviennent d'une seule session et se recouvrent. Elles ne représentent pas 51 expériences indépendantes. Les résultats ne prouvent pas la robustesse avec une autre personne, une autre table ou une carte Rev2. Des collectes indépendantes supplémentaires sont nécessaires.
 
