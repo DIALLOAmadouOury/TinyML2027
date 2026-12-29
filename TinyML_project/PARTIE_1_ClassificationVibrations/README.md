@@ -178,3 +178,76 @@ Ces performances restent liées au corpus de 12 acquisitions et au montage P02. 
 | [2-Training](2-Training/) | Données, notebook, scripts et modèles |
 | [3-Inference_Arduino](3-Inference_Arduino/) | Firmware INT8 et scripts de validation |
 | [doc](doc/) | Analyses, figures et preuves expérimentales |
+
+---
+
+## 8. Reproduire le projet
+
+La reproduction peut se faire à partir des 12 acquisitions P02 et du modèle INT8 fournis. Une nouvelle collecte n'est donc pas nécessaire pour vérifier les résultats existants.
+
+### Prérequis
+
+- Arduino Nano 33 BLE Sense originale (LSM9DS1), smartphone avec commande du vibreur et câble USB.
+- Arduino IDE, plateforme Arduino Mbed OS Nano Boards (4.6.0), bibliothèques Arduino_LSM9DS1 et Arduino_TensorFlowLite utilisées au TP03.
+- Python 3.12 avec NumPy, pandas, matplotlib, scikit-learn, pyserial et TensorFlow (2.21.0 lors des essais). JupyterLab est nécessaire uniquement pour ouvrir le notebook.
+
+### Étape 1 — Récupérer le projet et préparer Python
+
+Dans Git Bash, sous Windows :
+
+```bash
+git clone https://github.com/DIALLOAmadouOury/TinyML2027.git
+cd TinyML2027/TinyML_project/PARTIE_1_ClassificationVibrations
+python -m venv .venv
+source .venv/Scripts/activate
+python -m pip install numpy pandas matplotlib scikit-learn pyserial tensorflow==2.21.0
+```
+
+Si le dépôt est déjà présent, ouvrir directement le dossier de cette partie. Le port série COM4 correspond au matériel utilisé lors des essais ; l'adapter à la carte connectée.
+
+### Étape 2 — Exploiter les acquisitions
+
+Les [données P02](2-Training/dataset/pilot/accepted/) sont déjà disponibles. Le montage consiste à placer le smartphone et la carte sur un support souple, à environ 3 cm l'un de l'autre, sans contact direct.
+
+Pour refaire la collecte, travailler sur une copie du projet séparée des données fournies, retirer de cette copie les anciens CSV acceptés correspondant aux répétitions P02 et téléverser le [firmware d'acquisition](1-DataGeneration_Arduino/data_generation/). Exemple d'un enregistrement de 10 s utiles :
+
+```bash
+python 1-DataGeneration_Arduino/collecte.py --classe repos --position p02 --essai 1 --duree 10 --port COM4
+```
+
+Répéter pour les trois essais de chacune des quatre classes : `repos`, `continu`, `intermittent_lent` (1 s/1 s) et `intermittent_rapide` (200 ms/200 ms). Vérifier chaque signal avant de valider l'acquisition.
+
+### Étape 3 — Entraîner et quantifier le modèle
+
+Le [notebook](2-Training/notebooks/01_entrainement_vibrations.ipynb) présente l'analyse des caractéristiques et la comparaison des modèles. Pour reproduire l'entraînement MLP, la conversion INT8 et la préparation des témoins :
+
+```bash
+python 2-Training/quantification_vibrations.py
+python 3-Inference_Arduino/prepare_inference.py
+```
+
+Ces scripts régénèrent les modèles, les résultats et les en-têtes du firmware. Pour simplement tester le modèle fourni, cette étape peut être ignorée : le sketch contient déjà les fichiers nécessaires. Utiliser une copie de travail pour ne pas écraser les résultats expérimentaux d'origine.
+
+### Étape 4 — Déployer et vérifier sur Arduino
+
+Ouvrir [vibration_inference.ino](3-Inference_Arduino/vibration_inference/vibration_inference.ino) dans Arduino IDE, sélectionner Arduino Nano 33 BLE Sense (version originale), choisir le port de la carte, compiler puis téléverser.
+
+Ouvrir le moniteur série à 115200 bauds et envoyer les commandes suivantes :
+
+| Commande | Fonction |
+|---|---|
+| `I` | Vérifier le modèle et le capteur |
+| `R` | Rejouer les huit vecteurs de référence |
+| `L` | Démarrer ou arrêter la reconnaissance en direct |
+
+Le REPLAY doit indiquer 8/8 témoins conformes avec le modèle fourni. Activer ensuite les quatre régimes successivement en attendant le remplissage de la fenêtre (~4 s) après chaque changement.
+
+Pour reproduire le test LIVE guidé et enregistrer les résultats, fermer le moniteur série puis exécuter :
+
+```bash
+python 3-Inference_Arduino/test_live.py --port COM4
+```
+
+Les résultats sont enregistrés dans `doc/evidence_live/`. Le dernier essai de référence est de 24/24 décisions correctes sur le montage P02 ; ce nombre n'est pas garanti lors d'une nouvelle manipulation.
+
+[Protocole de déploiement et vérification détaillée](doc/deploiement_vibrations.md)
