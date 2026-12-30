@@ -1,0 +1,98 @@
+$ uv run python python/convert.py --mode fp32
+artifacts\sine\model_fp32.tflite : 3216 octets, sha256 8adc218b92887437…
+schéma 3, opérateurs ['FULLY_CONNECTED', 'FULLY_CONNECTED', 'FULLY_CONNECTED']
+entrée  float32 (1, 1) scale=0 zero_point=0
+sortie  float32 (1, 1) scale=0 zero_point=0
+en-tête C++ : examples\03_custom_model\model_data.h
+EXIT=0 (11 s)
+
+$ ./scripts/compile.sh examples/03_custom_model
+Library Arduino_TensorFlowLite has been declared precompiled:
+Precompiled library in "C:\Users\Administrateur\Documents\TinyML2027\.arduino\user\libraries\Arduino_TensorFlowLite\src\cortex-m4\-mfpu=fpv4-sp-d16--mfloat-abi=softfp" not found
+Precompiled library in "C:\Users\Administrateur\Documents\TinyML2027\.arduino\user\libraries\Arduino_TensorFlowLite\src\cortex-m4" not found
+Le croquis utilise 142552 octets (14%) de l'espace de stockage de programmes. Le maximum est de 983040 octets.
+Les variables globales utilisent 50432 octets (19%) de mémoire dynamique, ce qui laisse 211712 octets pour les variables locales. Le maximum est de 262144 octets.
+EXIT=0 (13 s)
+
+$ ./scripts/upload.sh examples/03_custom_model COM16
+Téléversement de 03_custom_model sur COM16
+Device       : nRF52840-QIAA
+Version      : Arduino Bootloader (SAM-BA extended) 2.0 [Arduino:IKXYZ]
+Address      : 0x0
+Pages        : 256
+Page Size    : 4096 bytes
+Total Size   : 1024KB
+Planes       : 1
+Lock Regions : 0
+Locked       : none
+Security     : false
+Erase flash
+
+Done in 0.001 seconds
+Write 143148 bytes to flash (35 pages)
+[                              ] 0% (0/35 pages)[=                             ] 5% (2/35 pages)[==                            ] 8% (3/35 pages)[===                           ] 11% (4/35 pages)[====                          ] 14% (5/35 pages)[=====                         ] 17% (6/35 pages)[======                        ] 20% (7/35 pages)[======                        ] 22% (8/35 pages)[=======                       ] 25% (9/35 pages)[========                      ] 28% (10/35 pages)[=========                     ] 31% (11/35 pages)[==========                    ] 34% (12/35 pages)[===========                   ] 37% (13/35 pages)[============                  ] 40% (14/35 pages)[============                  ] 42% (15/35 pages)[=============                 ] 45% (16/35 pages)[==============                ] 48% (17/35 pages)[===============               ] 51% (18/35 pages)[================              ] 54% (19/35 pages)[=================             ] 57% (20/35 pages)[==================            ] 60% (21/35 pages)[==================            ] 62% (22/35 pages)[===================           ] 65% (23/35 pages)[====================          ] 68% (24/35 pages)[=====================         ] 71% (25/35 pages)[======================        ] 74% (26/35 pages)[=======================       ] 77% (27/35 pages)[========================      ] 80% (28/35 pages)[========================      ] 82% (29/35 pages)[=========================     ] 85% (30/35 pages)[==========================    ] 88% (31/35 pages)[===========================   ] 91% (32/35 pages)[============================  ] 94% (33/35 pages)[============================= ] 97% (34/35 pages)[==============================] 100% (35/35 pages)
+Done in 5.940 seconds
+New upload port: COM16 (serial)
+PORT=COM16
+EXIT=0 (11 s)
+
+$ uv run python python/verify.py --mode fp32 --port COM16
+modèle fp32 : 3216 octets, sha256 8adc218b92887437a708c1ce2ca6db21721cb06cd16f6525305339d2d00b00bb
+Keras vs LiteRT (fp32) : écart max 1.19e-07 (sur [0, 2π] : 1.19e-07)
+Nano vs LiteRT : écart max 2.38e-07 (tolérance 1e-05), 8/23 sorties identiques au bit près
+Nano vs Keras  : écart max 2.38e-07
+Invoke() sur la Nano : min 129 µs, médiane 160 µs, max 195 µs
+arena : 880 / 4096 octets utilisés
+RÉSULTAT : OK
+EXIT=0 (12 s)
+
+$ uv run python python/convert.py --mode int8
+artifacts\sine\model_int8.tflite : 2704 octets, sha256 488d5de462f85e16…
+schéma 3, opérateurs ['FULLY_CONNECTED', 'FULLY_CONNECTED', 'FULLY_CONNECTED']
+entrée  int8 (1, 1) scale=0.0246319659 zero_point=-128
+sortie  int8 (1, 1) scale=0.00804033037 zero_point=5
+en-tête C++ : examples\05_int8_model\model_data.h
+EXIT=0 (11 s)
+
+$ ./scripts/compile.sh examples/05_int8_model
+Library Arduino_TensorFlowLite has been declared precompiled:
+Precompiled library in "C:\Users\Administrateur\Documents\TinyML2027\.arduino\user\libraries\Arduino_TensorFlowLite\src\cortex-m4\-mfpu=fpv4-sp-d16--mfloat-abi=softfp" not found
+Precompiled library in "C:\Users\Administrateur\Documents\TinyML2027\.arduino\user\libraries\Arduino_TensorFlowLite\src\cortex-m4" not found
+Le croquis utilise 142232 octets (14%) de l'espace de stockage de programmes. Le maximum est de 983040 octets.
+Les variables globales utilisent 50432 octets (19%) de mémoire dynamique, ce qui laisse 211712 octets pour les variables locales. Le maximum est de 262144 octets.
+EXIT=0 (13 s)
+
+$ ./scripts/upload.sh examples/05_int8_model COM14
+Téléversement de 05_int8_model sur COM14
+Device       : nRF52840-QIAA
+Version      : Arduino Bootloader (SAM-BA extended) 2.0 [Arduino:IKXYZ]
+Address      : 0x0
+Pages        : 256
+Page Size    : 4096 bytes
+Total Size   : 1024KB
+Planes       : 1
+Lock Regions : 0
+Locked       : none
+Security     : false
+Erase flash
+
+Done in 0.001 seconds
+Write 142828 bytes to flash (35 pages)
+[                              ] 0% (0/35 pages)[=                             ] 5% (2/35 pages)[==                            ] 8% (3/35 pages)[===                           ] 11% (4/35 pages)[====                          ] 14% (5/35 pages)[=====                         ] 17% (6/35 pages)[======                        ] 20% (7/35 pages)[======                        ] 22% (8/35 pages)[=======                       ] 25% (9/35 pages)[========                      ] 28% (10/35 pages)[=========                     ] 31% (11/35 pages)[==========                    ] 34% (12/35 pages)[===========                   ] 37% (13/35 pages)[============                  ] 40% (14/35 pages)[============                  ] 42% (15/35 pages)[=============                 ] 45% (16/35 pages)[==============                ] 48% (17/35 pages)[===============               ] 51% (18/35 pages)[================              ] 54% (19/35 pages)[=================             ] 57% (20/35 pages)[==================            ] 60% (21/35 pages)[==================            ] 62% (22/35 pages)[===================           ] 65% (23/35 pages)[====================          ] 68% (24/35 pages)[=====================         ] 71% (25/35 pages)[======================        ] 74% (26/35 pages)[=======================       ] 77% (27/35 pages)[========================      ] 80% (28/35 pages)[========================      ] 82% (29/35 pages)[=========================     ] 85% (30/35 pages)[==========================    ] 88% (31/35 pages)[===========================   ] 91% (32/35 pages)[============================  ] 94% (33/35 pages)[============================= ] 97% (34/35 pages)[==============================] 100% (35/35 pages)
+Done in 5.948 seconds
+New upload port: COM14 (serial)
+PORT=COM14
+EXIT=0 (11 s)
+
+$ uv run python python/verify.py --mode int8 --port COM14
+modèle int8 : 2704 octets, sha256 488d5de462f85e161eb4c86f6481777c4ba499587b1271975bafb3b9fce98d98
+Keras vs LiteRT (int8) : écart max 0.174 (sur [0, 2π] : 0.084)
+  1 LSB de sortie = 0.00804 ; erreur de quantification attendue ≤ ~0.00402 + erreur d'entrée
+Nano vs LiteRT : écart max 1 LSB (tolérance 1), 22/23 codes identiques
+Nano INT8 vs Keras FP32 sur [0, 2π] : écart max 0.0840
+  hors domaine x=-0,5 : +0.0080 (Keras +0.0150) ; x=7,0 : -0.1528 (Keras +0.0208) <- saturation de l'entrée
+Invoke() sur la Nano : min 119 µs, médiane 150 µs, max 178 µs
+arena : 820 / 4096 octets utilisés
+RÉSULTAT : OK
+EXIT=0 (11 s)
+

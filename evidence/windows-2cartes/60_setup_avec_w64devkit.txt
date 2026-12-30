@@ -1,0 +1,39 @@
+$ ./scripts/setup.sh
+
+=== Arduino CLI 1.5.1
+arduino-cli  Version: 1.5.1 Commit: 01f3d4f2b Date: 2026-06-05T10:22:12Z
+
+=== Core arduino:mbed_nano@4.6.0
+Downloading index: package_index.tar.bz2 0 B / 112.97 KiB    0.00%Downloading index: package_index.tar.bz2 downloaded
+Platform arduino:mbed_nano@4.6.0 already installed
+
+=== Bibliothèques Arduino
+Downloading index: library_index.tar.bz2 0 B / 4.55 MiB    0.00%Downloading index: library_index.tar.bz2 0 B / 4.55 MiB    0.00%Downloading index: library_index.tar.bz2 downloaded
+Déjà installé Arduino_LSM9DS1@1.1.1
+Déjà installé Arduino_BMI270_BMM150@1.2.4
+
+=== Arduino_TensorFlowLite @ 7948b85e020470a30a83bf00e10fc43b486bfcba
+Arduino_TensorFlowLite : 7948b85e020470a30a83bf00e10fc43b486bfcba
+
+=== Compilateur C++ w64devkit 2.11.0 (GCC, Windows)
+w64devkit-x64-2.11.0.7z.exe : SHA-256 OK
+g++.exe (GCC) 16.2.0
+
+=== Python (uv.lock)
+Checked 136 packages in 22ms
+
+=== Récapitulatif
+ID                Installé Latest Name
+arduino:mbed_nano 4.6.0    4.6.0  Arduino Mbed OS Nano Boards
+
+Name                   Installé      Available    Location Description
+Arduino_BMI270_BMM150  1.2.4         -            user     -
+Arduino_LSM9DS1        1.1.1         -            user     -
+Arduino_TensorFlowLite 2.4.0-ALPHA   -            user     -
+
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796038777.649145   17736 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796038782.259735   17736 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+Python 3.12.16 | TensorFlow 2.21.0 | NumPy 2.5.5
+EXIT=0 (62 s)

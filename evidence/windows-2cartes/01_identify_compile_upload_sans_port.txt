@@ -1,0 +1,13 @@
+$ ./scripts/compile.sh tutorials/02-arduino-nano/sketches/board_identify
+Le croquis utilise 93264 octets (9%) de l'espace de stockage de programmes. Le maximum est de 983040 octets.
+Les variables globales utilisent 45912 octets (17%) de mémoire dynamique, ce qui laisse 216232 octets pour les variables locales. Le maximum est de 262144 octets.
+EXIT=0
+
+$ ./scripts/upload.sh tutorials/02-arduino-nano/sketches/board_identify   (2 cartes branchées, sans port)
+Impossible de choisir un port automatiquement (2 carte(s) arduino:mbed_nano:nano33ble détectée(s)) :
+Port  Protocol Type              Board Name          FQBN                        Core
+COM14 serial   Serial Port (USB) Arduino Nano 33 BLE arduino:mbed_nano:nano33ble arduino:mbed_nano
+COM16 serial   Serial Port (USB) Arduino Nano 33 BLE arduino:mbed_nano:nano33ble arduino:mbed_nano
+
+Relancez avec le port en second argument.
+EXIT=1

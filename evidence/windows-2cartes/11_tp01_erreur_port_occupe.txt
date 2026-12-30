@@ -1,0 +1,5 @@
+# COM16 ouvert par un autre processus Python (équivalent d'un moniteur série ouvert)
+$ uv run python -m tinyml2027.capture info --port COM16
+ERREUR : impossible d'ouvrir COM16 : could not open port 'COM16': PermissionError(13, 'Accès refusé.', None, 5)
+Le port est-il déjà ouvert (moniteur série, IDE, notebook) ?
+EXIT=2

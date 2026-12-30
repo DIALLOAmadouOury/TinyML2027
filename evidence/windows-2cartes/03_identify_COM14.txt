@@ -1,0 +1,9 @@
+$ envoi '' sur COM14, lecture 4 s
+BEGIN board_identify v1
+i2c_devices=0x1E,0x39,0x5C,0x6B
+lsm9ds1_whoami=0x68
+lsm9ds1m_whoami=0x3D
+bmi270_chipid=none
+bmm150_chipid=none
+verdict=nano33ble_sense_original
+END

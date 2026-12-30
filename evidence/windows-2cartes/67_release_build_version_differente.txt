@@ -1,0 +1,3 @@
+$ uv run python -m tinyml2027.release build --version motion-v1   (en-têtes motion-local)
+REFUSÉ : model_params.h annonce motion-local et non motion-v1 : relancez quantize_motion --model-version motion-v1, puis compilez
+EXIT=1

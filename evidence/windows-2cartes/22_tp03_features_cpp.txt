@@ -1,0 +1,7 @@
+$ uv run pytest tests/test_features_cpp.py -v
+
+tests/test_features_cpp.py::test_cpp_features_match_python SKIPPED (...) [100%]
+
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_features_cpp.py:23: pas de compilateur C++
+============================= 1 skipped in 0.38s ==============================
