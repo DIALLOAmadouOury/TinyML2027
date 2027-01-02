@@ -120,6 +120,8 @@ La capture montre 137 ms d'extraction MFCC et 9 ms de classification, soit un te
 
 [Flow Node-RED](3-NodeRED/flows.json) · [Configuration et reproduction du flow](3-NodeRED/README.md)
 
+[Vidéo de démonstration](doc/demo_classification_audio.mp4) (extrait de 28 s : résistance, capacité et microcontrôleur).
+
 ## Conclusion
 
 La chaîne fonctionne depuis la collecte des exemples jusqu'à l'affichage des prédictions issues de l'Arduino. L'extension a apporté une solution concrète au problème de synchronisation des acquisitions ; le passage à l'inférence continue et le dashboard ont permis d'observer les décisions en situation réelle.

@@ -34,4 +34,5 @@ Trois versions du modèle ont été comparées. La version retenue atteint 87,5 
 
 Les deux applications montrent le compromis entre durée d'observation, capacité de reconnaissance et contraintes de calcul. Elles restent des prototypes évalués dans les conditions décrites dans leurs rapports.
 
-Vidéo de démonstration sur carte : à fournir.
+[Vidéo de démonstration — classification audio](PARTIE_2_ClassificationAudio/doc/demo_classification_audio.mp4)
+
